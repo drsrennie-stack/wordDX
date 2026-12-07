@@ -34,6 +34,9 @@
 }
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+/* Stop iPhone double-tap zoom on fast taps (Delete, letters) while keeping pinch zoom for accessibility. */
+html,body,button,label,.kb,.board{touch-action:manipulation}
+button,.key,.opt label{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 body{margin:0;background:var(--bg);color:var(--navy);font:17px/1.6 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 .sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .skip{position:absolute;left:-9999px;top:8px;background:var(--navy);color:var(--white);padding:10px 16px;border-radius:999px;font-weight:700;z-index:50;text-decoration:none}
@@ -99,7 +102,7 @@ button{font:600 15px/1.2 "DM Sans",sans-serif;cursor:pointer}
 .row{display:grid;grid-template-columns:repeat(var(--len,5),var(--tile));gap:8px}
 .row.shake{animation:shake 400ms ease}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
-.tile{width:var(--tile);height:var(--tile);display:grid;place-items:center;border:1px solid var(--rule);border-radius:50%;background:var(--bg);font:600 calc(var(--tile)*.42)/1 var(--jak);text-transform:uppercase;color:var(--navy);transition:transform 120ms ease}
+.tile{width:var(--tile);height:var(--tile);display:grid;place-items:center;border:2px solid #A3ADB8;border-radius:50%;background:#EEF1F5;font:600 calc(var(--tile)*.42)/1 var(--jak);text-transform:uppercase;color:var(--navy);transition:transform 120ms ease}
 .tile.filled{border:2px solid var(--navy);background:var(--white);transform:scale(1.04)}
 .tile.correct{background:var(--navy);border:2px solid var(--navy);color:var(--white);transform:none}
 .tile.present{background:var(--white);border:3px solid var(--maroon);color:var(--maroon);font-weight:700;transform:none}
@@ -1499,7 +1502,7 @@ $("hintBtn").addEventListener("click", () => {
   $("hint").hidden = false; $("hintBtn").setAttribute("aria-expanded","true");
   say(`Hint: the category is ${target.c}.`);
 });
-const SITE = "https://drsrennie-stack.github.io/worddx/";
+const SITE = "https://drsrennie-stack.github.io/wordDX/";
 const siteUrl = () => (/^https?:$/.test(location.protocol) && location.hostname.endsWith("github.io")) ? location.origin + location.pathname : SITE;
 async function shareText(text, note){
   const el = $(note);
