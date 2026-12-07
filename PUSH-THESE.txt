@@ -1,0 +1,23 @@
+WordDx: files to push
+
+Suggested repo: a new repo named worddx (drsrennie-stack/worddx).
+Drag everything in this folder into the repo root:
+
+  index.html            The game (1,003 terms, levels, 4 to 8 letters, scoring, share buttons)
+  manifest.webmanifest  Lets phones install it as an app with the WordDx icon
+  icon-192.png, icon-512.png, apple-touch-icon.png, favicon-32.png   The icons
+  compliance-notes.md   Accessibility notes
+
+Then turn on GitHub Pages: Settings, Pages, Deploy from a branch, main, / (root).
+The game will be at https://drsrennie-stack.github.io/worddx/
+
+If you use a different repo name, open index.html, search for
+  const SITE = "https://drsrennie-stack.github.io/worddx/";
+and change the address, so shared links point to the right place.
+
+Put it on your phone:
+  iPhone (Safari): open the address, tap Share, then Add to Home Screen.
+  Android (Chrome): open the address, tap the menu, then Add to Home screen or Install app.
+
+Canvas embed (sends its height with id "worddx"):
+<iframe id="worddx" src="https://drsrennie-stack.github.io/worddx/" title="WordDx medical word game" style="width:100%;border:0;min-height:1200px"></iframe>

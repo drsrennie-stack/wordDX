@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordDx: Medical Word Challenge</title>
+<meta name="theme-color" content="#0B1530">
+<meta name="description" content="WordDx: guess the hidden medical term in six tries. Three levels, 4 to 8 letters, 1,003 terms with definitions.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WordDx">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta property="og:title" content="WordDx: Medical Word Challenge">
+<meta property="og:description" content="Diagnose the hidden medical term in six guesses.">
+<meta property="og:image" content="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Plus+Jakarta+Sans:wght@300;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* WordDx, matched to the BIO 004 Spring 2027 look and modernized:
+   navy lettering, maroon actions, gold as a small accent, white panels on off-white,
+   circle tiles (solid navy = right spot, maroon ring = wrong spot, dashed gray = not in word),
+   pill and segmented controls, generous spacing, no italics. */
+:root{
+  color-scheme:light;
+  --navy:#0B1530;--navy-2:#1C2742;--tint:#ECEFF4;--maroon:#8B3A2E;--maroon-h:#6E2D24;
+  --gold:#B8924A;--gray:#4A5A63;--rule:#D5D8DE;--ring:#7D8A93;--white:#FFFFFF;--bg:#FAFAF9;
+  --jak:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --r:16px;
+  --tile:clamp(30px, calc((min(100vw, 640px) - 72px - (var(--len, 5) - 1) * 8px) / var(--len, 5)), 60px);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--navy);font:17px/1.6 "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--navy);color:var(--white);padding:10px 16px;border-radius:999px;font-weight:700;z-index:50;text-decoration:none}
+.skip:focus{left:16px}
+:focus-visible{outline:3px solid var(--maroon);outline-offset:3px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:880px;margin:0 auto;padding:16px 16px 0}
+.rankpill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border:1px solid var(--rule);border-radius:999px;background:var(--white);font-size:14px;font-weight:500;white-space:nowrap}
+.rankpill .dot{width:28px;height:28px;border-radius:50%;background:var(--maroon);color:var(--white);display:grid;place-items:center;font:700 11px/1 var(--jak)}
+.wrap{max-width:880px;margin:0 auto;padding:16px 16px 56px}
+.tag{margin:0;font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--maroon)}
+.hero{text-align:center;margin:8px 0 24px}
+.logo{margin:0 0 14px;line-height:1}
+.ltiles{display:inline-flex;gap:clamp(4px,1.2vw,10px)}
+.lt{width:clamp(44px,12vw,84px);height:clamp(44px,12vw,84px);border-radius:50%;display:grid;place-items:center;font:700 clamp(22px,6vw,42px)/1 var(--jak);color:var(--white);animation:pop 520ms cubic-bezier(.2,.9,.3,1.3) both}
+.lt.n{background:var(--navy)}
+.lt.m{background:var(--maroon)}
+.lt:nth-child(1){animation-delay:0ms}.lt:nth-child(2){animation-delay:70ms}.lt:nth-child(3){animation-delay:140ms}.lt:nth-child(4){animation-delay:210ms}.lt:nth-child(5){animation-delay:320ms}.lt:nth-child(6){animation-delay:390ms}
+@keyframes pop{0%{transform:scale(.3) rotateY(90deg);opacity:0}100%{transform:none;opacity:1}}
+.hud{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 12px}
+.hud span{display:inline-flex;gap:6px;align-items:baseline;padding:6px 14px;border-radius:999px;background:var(--white);border:1px solid var(--rule);font-size:14px;color:var(--gray)}
+.hud b{font:700 16px/1 var(--jak);color:var(--navy)}
+.howto{max-width:560px;margin:0 auto;color:var(--gray);font-size:16px}
+.howto summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;color:var(--navy);font-weight:600}
+.howto summary::before{content:"+";font-size:18px;color:var(--maroon)}
+.howto[open] summary::before{content:"\2212"}
+.howto p{margin:4px 0 0;text-align:left}
+
+.panel{background:var(--white);border:1px solid var(--rule);border-radius:var(--r);padding:clamp(16px,3.5vw,28px);margin:0 0 20px}
+.panel>h2,.h2{font:600 20px/1.25 var(--jak);margin:0 0 16px;letter-spacing:-.01em}
+.label{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--maroon);margin:0 0 10px;padding:0}
+fieldset{border:0;margin:0 0 20px;padding:0}
+fieldset:last-child{margin-bottom:0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:4px 2px 8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label{position:relative;display:flex;flex-direction:column;justify-content:center;height:100%;min-height:64px;padding:14px 44px 14px 18px;border-radius:14px;cursor:pointer;font-weight:700;line-height:1.25;color:var(--navy);background:var(--white);border:0;box-shadow:0 1px 2px rgba(11,21,48,.06),0 6px 16px rgba(11,21,48,.08);transition:transform 200ms ease,box-shadow 200ms ease,background 200ms ease}
+.seg label small{font-weight:400;font-size:13px;color:var(--gray);margin-top:3px}
+.seg label:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(11,21,48,.08),0 12px 24px rgba(11,21,48,.12)}
+.seg label::after{content:"";position:absolute;right:14px;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(11,21,48,.3)}
+.seg input:checked+label{background:var(--navy);color:var(--white);transform:translateY(-3px);box-shadow:0 4px 8px rgba(11,21,48,.22),0 14px 28px rgba(11,21,48,.26)}
+.seg input:checked+label small{color:#D9DEE8}
+.seg input:checked+label::after{content:"\2713";display:grid;place-items:center;background:var(--white);color:var(--navy);font-size:13px;font-weight:700;box-shadow:none}
+.lens{display:flex;flex-wrap:wrap;gap:12px}
+.lens label{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;border:0;background:var(--tint);color:var(--maroon);cursor:pointer;font:700 19px/1 var(--jak);transition:background 200ms ease}
+.lens label:hover{background:#DDE2EA}
+.lens input:checked+label{background:var(--maroon);color:var(--white)}
+.opt input:focus-visible+label{outline:3px solid var(--maroon);outline-offset:3px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.status{margin:0;font-weight:600}
+.status span{font-weight:400;color:var(--gray)}
+.stake{font-style:normal;display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:var(--maroon);color:var(--white);font-size:13px;font-weight:700;white-space:nowrap}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 15px/1.2 "DM Sans",sans-serif;cursor:pointer}
+.btn{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--navy);background:var(--white);color:var(--navy)}
+.btn:hover{background:var(--navy);color:var(--white)}
+.btn.primary{background:var(--maroon);border-color:var(--maroon);color:var(--white)}
+.btn.primary:hover{background:var(--maroon-h);border-color:var(--maroon-h)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn[disabled]:hover{background:var(--white);color:var(--navy)}
+.hint{margin:0 0 18px;padding:10px 14px;border-radius:10px;background:var(--tint);font-weight:500}
+.hint b{color:var(--maroon)}
+.board{list-style:none;margin:0 auto 22px;padding:0;display:grid;gap:8px;justify-content:center}
+.row{display:grid;grid-template-columns:repeat(var(--len,5),var(--tile));gap:8px}
+.row.shake{animation:shake 400ms ease}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.tile{width:var(--tile);height:var(--tile);display:grid;place-items:center;border:1px solid var(--rule);border-radius:50%;background:var(--bg);font:600 calc(var(--tile)*.42)/1 var(--jak);text-transform:uppercase;color:var(--navy);transition:transform 120ms ease}
+.tile.filled{border:2px solid var(--navy);background:var(--white);transform:scale(1.04)}
+.tile.correct{background:var(--navy);border:2px solid var(--navy);color:var(--white);transform:none}
+.tile.present{background:var(--white);border:3px solid var(--maroon);color:var(--maroon);font-weight:700;transform:none}
+.tile.absent{background:transparent;border:2px dashed var(--ring);color:var(--gray);transform:none}
+.tile.flip{animation:flip 420ms ease both}
+@keyframes flip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg)}100%{transform:rotateY(0)}}
+.key-legend{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:center;margin:0 0 22px;padding:0;list-style:none;font-size:14px;color:var(--gray)}
+.key-legend li{display:flex;align-items:center;gap:8px}
+.key-legend .tile{--tile:26px;font-size:12px}
+.kb{display:grid;gap:7px;max-width:600px;margin:0 auto}
+.kb-row{display:flex;gap:6px;justify-content:center}
+.key{flex:1 1 0;max-width:48px;min-height:54px;border:0;border-radius:10px;background:var(--tint);color:var(--navy);font-size:16px;padding:0}
+.key.wide{max-width:80px;flex:1.6 1 0;font-size:13px}
+.key:hover{background:#DDE2EA}
+.key.correct{background:var(--navy);color:var(--white)}
+.key.present{background:var(--white);box-shadow:inset 0 0 0 2px var(--maroon);color:var(--maroon);font-weight:700}
+.key.absent{background:transparent;box-shadow:inset 0 0 0 1px var(--ring);color:var(--gray);text-decoration:line-through}
+.result{border-color:var(--navy)}
+.result .promo{display:inline-block;margin:0 0 12px;padding:4px 12px;border-radius:999px;background:var(--gold);color:var(--navy);font-size:14px;font-weight:700}
+.result h2{margin:0 0 6px}
+.answer{font:300 clamp(38px,7vw,60px)/1.05 var(--jak);letter-spacing:.05em;margin:0 0 6px;overflow-wrap:anywhere}
+.cat{display:inline-block;margin:0 0 14px;padding:3px 12px;border-radius:999px;border:1px solid var(--maroon);color:var(--maroon);font-size:14px;font-weight:600}
+.def{margin:0 0 10px;max-width:62ch;font-size:18px}
+.parts{color:var(--gray);margin:0 0 20px}
+.parts b{color:var(--navy)}
+.points{margin:0 0 22px;padding:0;list-style:none;max-width:440px}
+.points li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--rule);font-size:16px}
+.points li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.points li.total{border-bottom:0;font-weight:700;font-size:18px}
+.rank{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center;margin:0 0 24px}
+.badge{grid-row:span 3;width:64px;height:64px;border-radius:50%;background:var(--maroon);color:var(--white);display:grid;place-items:center;font:700 20px/1 var(--jak)}
+.rank-name{font:300 32px/1.1 var(--jak);margin:0;letter-spacing:-.02em}
+.rank-sub{margin:0;color:var(--gray);font-size:15px}
+.meter{height:8px;background:var(--tint);border-radius:999px;overflow:hidden}
+.meter span{display:block;height:100%;background:var(--navy);border-radius:999px}
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lvcard{border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.lvcard.now{border-color:var(--navy);box-shadow:inset 0 3px 0 var(--maroon)}
+.lvcard h3{font:600 16px/1.3 var(--jak);margin:0 0 10px}
+.lvcard dl{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:0;font-size:15px}
+.lvcard dt{color:var(--gray)}
+.lvcard dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.shared{margin:8px 0 0;font-size:15px;color:var(--gray);min-height:1em}
+.how{margin:18px 0 0;font-size:15px;color:var(--gray)}
+.how summary{cursor:pointer;color:var(--navy);font-weight:600;min-height:44px;display:flex;align-items:center}
+.how ul{margin:4px 0 0;padding-left:20px}
+footer{font-size:14px;color:var(--gray);text-align:center;padding-top:8px}
+@media (max-width:640px){.seg{grid-template-columns:1fr;gap:10px}.seg label{min-height:56px}.levels{grid-template-columns:1fr}}
+@media (max-width:420px){.key{min-height:50px;font-size:15px;border-radius:8px}.kb-row{gap:4px}.row,.board{gap:6px}.rankpill .txt{display:none}.rankpill{padding:6px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#game">Skip to the game</a>
+<div class="top">
+  <p class="tag">Diagnose the hidden medical term</p>
+  <span class="rankpill" id="rankpill"></span>
+</div>
+<div class="wrap">
+<header class="hero">
+  <h1 class="logo"><span class="sr">WordDx</span><span class="ltiles" aria-hidden="true"><span class="lt n">W</span><span class="lt n">O</span><span class="lt n">R</span><span class="lt n">D</span><span class="lt m">D</span><span class="lt m x">X</span></span></h1>
+  <div class="hud" id="hud" aria-live="off"></div>
+  <details class="howto">
+    <summary>How to play</summary>
+    <p>Pick a level and a word length. Type a guess and press Enter. You get six guesses. After each guess, the circles show which letters are in the right spot, which are in the word but somewhere else, and which are not in the word. Every round ends with the term's definition.</p>
+    <p>To put WordDx on your phone: in Safari, tap Share, then Add to Home Screen. In Chrome on Android, open the menu and tap Add to Home screen (or Install app).</p>
+  </details>
+</header>
+
+<main id="main">
+  <section class="panel" aria-labelledby="setup-h">
+    <h2 id="setup-h">Choose your challenge</h2>
+    <fieldset>
+      <legend class="label">Level</legend>
+      <div class="seg" id="levels"></div>
+    </fieldset>
+    <fieldset>
+      <legend class="label">Number of letters</legend>
+      <div class="lens" id="lengths"></div>
+    </fieldset>
+  </section>
+
+  <section class="panel" id="game" aria-labelledby="game-h" tabindex="-1">
+    <h2 id="game-h" class="sr">Game board</h2>
+    <div class="bar">
+      <p class="status" id="status"></p>
+      <div class="btns">
+        <button type="button" class="btn" id="hintBtn" aria-controls="hint" aria-expanded="false">Show hint</button>
+        <button type="button" class="btn" id="newBtn">New word</button>
+      </div>
+    </div>
+    <p class="hint" id="hint" hidden></p>
+    <ol class="board" id="board" aria-label="Guesses"></ol>
+    <ul class="key-legend" aria-label="Circle key">
+      <li><span class="tile correct" aria-hidden="true">A</span> Right letter, right spot</li>
+      <li><span class="tile present" aria-hidden="true">A</span> In the word, wrong spot</li>
+      <li><span class="tile absent" aria-hidden="true">A</span> Not in the word</li>
+    </ul>
+    <div class="kb" id="kb" role="group" aria-label="On-screen keyboard"></div>
+  </section>
+
+  <section class="panel result" id="result" aria-labelledby="res-h" hidden>
+    <p class="promo" id="promo" hidden></p>
+    <h2 id="res-h" tabindex="-1"></h2>
+    <p class="answer" id="answer"></p>
+    <p class="cat" id="cat"></p>
+    <p class="def" id="def"></p>
+    <p class="parts" id="parts" hidden></p>
+    <p class="label">Points this round</p>
+    <ul class="points" id="points"></ul>
+    <div class="btns"><button type="button" class="btn primary" id="againBtn">Play another word</button><button type="button" class="btn" id="shareBtn">Share my result</button></div>
+    <p class="shared" id="shareNote" role="status"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="score-h">
+    <h2 id="score-h">Your progress</h2>
+    <div class="rank" id="rank"></div>
+    <div class="levels" id="levelStats"></div>
+    <details class="how">
+      <summary>How scoring works</summary>
+      <ul>
+        <li>Solve points: 600 for a first-guess diagnosis, then 100 less for each extra guess (100 on guess six).</li>
+        <li>Word length: plus 25 points for every letter past four.</li>
+        <li>Level: Nursing and allied health points are multiplied by 1.5. Advanced practice points are doubled.</li>
+        <li>Hint: using the hint keeps 75% of the points.</li>
+        <li>Streak: plus 10 points for each win in your current streak on that level, up to 100.</li>
+        <li>Points from all levels add up and move you through the ranks: Observer, Intern, Resident, Fellow, Attending, Department Chief.</li>
+        <li>Stats are kept separately for every level and saved only in this browser.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p><button type="button" class="btn" id="inviteBtn">Send WordDx to a friend</button></p>
+  <p class="shared" id="inviteNote" role="status"></p>
+  <p>WordDx · Created by Dr. Sharilyn Rennie</p>
+</footer>
+</div>
+<div class="sr" id="live" aria-live="polite" aria-atomic="true"></div>
+<div class="sr" id="typed" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+{
+/* Word bank. Each entry: WORD|category|definition|word parts (optional). */
+const BANK = {
+"student": [
+"BONE|Skeletal system|Hard, living connective tissue made of collagen and calcium phosphate minerals. Bones support the body, protect organs, and store calcium.",
+"CELL|Cells|The smallest unit of life. Every tissue and organ in the body is built from cells.",
+"SKIN|Integumentary system|The body's largest organ. It forms a protective barrier, helps control body temperature, and senses touch.",
+"LUNG|Respiratory system|One of two organs in the chest where oxygen enters the blood and carbon dioxide leaves it.",
+"VEIN|Cardiovascular system|A blood vessel that carries blood toward the heart.",
+"IRIS|Special senses|The colored ring of the eye. Its muscles change the size of the pupil to control how much light enters.",
+"BILE|Digestive system|A greenish-yellow fluid made by the liver and stored in the gallbladder. It breaks fats into small droplets so enzymes can digest them.",
+"AXON|Nervous system|The long extension of a neuron that carries signals away from the cell body.",
+"ULNA|Skeletal system|The forearm bone on the pinky-finger side.",
+"GENE|Cells|A segment of DNA that carries the instructions for making a specific product, usually a protein.",
+"KNEE|Skeletal system|The joint between the thigh and the lower leg, where the femur meets the tibia. The patella sits at its front.",
+"HAND|Body regions|The end of the arm beyond the wrist, built from the metacarpals in the palm and the phalanges of the fingers.",
+"FOOT|Body regions|The end of the leg below the ankle. It bears the body's weight when you stand and walk.",
+"NOSE|Respiratory system|The structure in the middle of the face that brings air in and warms, moistens, and filters it. It also holds the receptors for smell.",
+"CHIN|Body regions|The rounded front of the lower jaw, below the lower lip.",
+"NAIL|Integumentary system|A hard plate of keratin that covers and protects the tip of a finger or toe.",
+"HAIR|Integumentary system|A thin strand of keratin that grows from a follicle in the skin. Hair helps protect and insulate the body.",
+"LENS|Special senses|The clear, flexible structure behind the iris that changes shape to focus light on the retina.",
+"HEEL|Body regions|The back of the foot, formed by the calcaneus. It takes much of the body's weight with each step.",
+"LOBE|Body regions|A rounded, clearly divided part of an organ, such as a lobe of the lung, liver, or brain.",
+"DUCT|Tissues|A tube that carries a fluid, such as the ducts that carry bile or tears.",
+"ATOM|Chemistry of life|The smallest unit of a chemical element. Atoms join together to form molecules.",
+"ACID|Chemistry of life|A substance that releases hydrogen ions in water, which lowers the pH. Stomach acid helps digest food.",
+"LIMB|Body regions|An arm or a leg.",
+"NECK|Body regions|The part of the body that connects the head to the trunk. It holds the cervical vertebrae, trachea, and esophagus.",
+"PALM|Body regions|The front, or inner surface, of the hand.",
+"CALF|Muscular system|The fleshy back of the lower leg, formed mainly by the gastrocnemius and soleus muscles.",
+"SHIN|Body regions|The front of the lower leg, where the tibia lies just under the skin.",
+"CONE|Special senses|A photoreceptor cell in the retina that works in bright light and lets us see color.",
+"PORE|Integumentary system|A tiny opening in the skin, such as where a sweat gland releases sweat or a hair follicle opens to the surface.",
+"ANUS|Digestive system|The opening at the end of the digestive tract through which feces leave the body.",
+"ARCH|Skeletal system|The upward curve of the bones of the foot. The arches help absorb shock and spread out body weight.",
+"GERM|Microbiology|An everyday word for a microorganism, such as a bacterium or virus, that can cause disease.",
+"HEART|Cardiovascular system|The muscular organ that pumps blood through the blood vessels.",
+"LIVER|Digestive system|A large organ in the upper right abdomen. It makes bile, processes nutrients, and breaks down many drugs and toxins.",
+"SKULL|Skeletal system|The bones of the head. The skull surrounds and protects the brain and forms the face.",
+"BLOOD|Cardiovascular system|A fluid connective tissue made of plasma and blood cells. It carries oxygen, nutrients, and wastes around the body.",
+"NERVE|Nervous system|A cordlike bundle of axons that runs outside the brain and spinal cord.",
+"SPINE|Skeletal system|The vertebral column, the stack of vertebrae that supports the trunk and protects the spinal cord.",
+"AORTA|Cardiovascular system|The largest artery in the body. It carries blood from the left ventricle out to the rest of the body.",
+"BRAIN|Nervous system|The organ inside the skull that processes information and controls the body.",
+"FEMUR|Skeletal system|The thigh bone. It is the longest and strongest bone in the body.",
+"TIBIA|Skeletal system|The shin bone. It is the larger, weight-bearing bone of the lower leg.",
+"PULSE|Cardiovascular system|The rhythmic expansion of an artery with each heartbeat, felt at spots such as the wrist or neck.",
+"COLON|Digestive system|The main part of the large intestine. It absorbs water and forms feces.",
+"GLAND|Endocrine system|An organ or group of cells that makes and releases a substance, such as a hormone, sweat, or saliva.",
+"OVARY|Reproductive system|A female reproductive organ that produces egg cells and the hormones estrogen and progesterone.",
+"PUPIL|Special senses|The opening in the center of the iris that lets light into the eye.",
+"URINE|Urinary system|Liquid waste made by the kidneys and stored in the bladder.",
+"LYMPH|Lymphatic system|Fluid that drains from the tissues into lymphatic vessels and is returned to the blood.",
+"ANKLE|Skeletal system|The joint between the lower leg and the foot.",
+"WRIST|Skeletal system|The region between the forearm and the hand, built from eight small carpal bones.",
+"VILLI|Digestive system|Tiny fingerlike projections that line the small intestine. They greatly increase the surface area for absorbing nutrients.",
+"JOINT|Skeletal system|A place where two or more bones meet. Many joints allow movement.",
+"ILIUM|Skeletal system|The large, flaring upper part of the hip bone. You can feel its crest at your waist.",
+"TALUS|Skeletal system|The ankle bone that sits on top of the heel bone and connects the foot to the tibia and fibula.",
+"TOOTH|Digestive system|A hard structure set in the jaw that bites and grinds food.",
+"ILEUM|Digestive system|The last and longest section of the small intestine. It absorbs vitamin B12 and bile salts.",
+"CECUM|Digestive system|The pouch at the start of the large intestine. The appendix hangs from it.",
+"ELBOW|Skeletal system|The joint between the upper arm and the forearm, where the humerus meets the radius and ulna.",
+"THIGH|Body regions|The part of the leg between the hip and the knee. It contains the femur.",
+"CHEST|Body regions|The upper front part of the trunk, between the neck and the abdomen. It holds the heart and lungs.",
+"MOUTH|Digestive system|The opening where food enters the body. Chewing and the digestion of starch begin here.",
+"THUMB|Body regions|The first digit of the hand. It can be moved to touch the other fingers, which allows a strong grip.",
+"NAVEL|Body regions|The belly button, the scar left where the umbilical cord was attached before birth.",
+"TORSO|Body regions|The trunk of the body, not counting the head, arms, and legs.",
+"UVULA|Digestive system|The small fleshy tissue that hangs from the back of the soft palate.",
+"SINUS|Respiratory system|An air-filled space in the bones of the skull around the nose. Sinuses lighten the skull and help warm and moisten air.",
+"ORBIT|Skeletal system|The bony socket in the skull that holds and protects the eye.",
+"CILIA|Cells|Tiny hairlike projections on some cells that beat together to move fluid or mucus along a surface, such as in the airways.",
+"LIPID|Chemistry of life|A fat or fatlike molecule that does not dissolve in water. Lipids store energy and form cell membranes.",
+"CHYME|Digestive system|The soupy mix of partly digested food and stomach juices that passes from the stomach into the small intestine.",
+"SPERM|Reproductive system|The male sex cell. It swims to and fertilizes the egg.",
+"FETUS|Reproductive system|An unborn human from about the ninth week after fertilization until birth.",
+"PENIS|Reproductive system|The male external organ that carries urine and semen out of the body through the urethra.",
+"VULVA|Reproductive system|The external female genitals, including the labia and clitoris.",
+"BOWEL|Digestive system|An everyday word for the intestines.",
+"SWEAT|Integumentary system|Watery fluid released by sweat glands onto the skin. It cools the body as it evaporates.",
+"MUCUS|Tissues|A thick, slippery fluid that coats and protects the lining of the airways and the digestive tract.",
+"SEBUM|Integumentary system|The oily substance made by sebaceous glands. It keeps skin and hair soft.",
+"VAGUS|Nervous system|The tenth cranial nerve. It wanders from the brainstem to the chest and abdomen and slows the heart and helps control digestion.",
+"PRONE|Directional terms|Lying face down.",
+"VALVE|Cardiovascular system|A flap of tissue that lets fluid flow in only one direction, such as the valves of the heart and veins.",
+"HYOID|Skeletal system|A U-shaped bone in the neck that anchors the tongue. It does not form a joint with any other bone.",
+"INCUS|Special senses|The anvil, the middle of the three tiny bones in the middle ear that pass sound vibrations to the inner ear.",
+"PINNA|Special senses|The outer ear, the visible flap of skin and cartilage that collects sound.",
+"ACTIN|Muscular system|A protein that forms the thin filaments in muscle cells. Myosin pulls on actin to make a muscle contract.",
+"CODON|Cells|A sequence of three bases in messenger RNA that codes for one amino acid or a stop signal.",
+"VIRUS|Microbiology|A tiny infectious particle made of genetic material in a protein coat. It can only multiply inside living cells.",
+"SERUM|Cardiovascular system|The clear fluid left after blood clots. It is plasma without the clotting proteins.",
+"FECES|Digestive system|Solid waste left after digestion, formed in the large intestine and passed out through the anus.",
+"GONAD|Reproductive system|An organ that makes sex cells: a testis in males or an ovary in females.",
+"FOSSA|Skeletal system|A shallow depression or hollow in a bone.",
+"BURSA|Skeletal system|A small fluid-filled sac that cushions a joint and reduces friction between tendons, ligaments, and bones.",
+"TRUNK|Body regions|The main part of the body, not counting the head and limbs. It includes the chest, abdomen, and pelvis.",
+"GROIN|Body regions|The area where the front of the thigh meets the lower abdomen.",
+"CHEEK|Body regions|The fleshy side of the face below the eye.",
+"DIGIT|Body regions|A finger or a toe.",
+"LUMEN|Tissues|The open space inside a tube, such as a blood vessel or the intestine.",
+"VOMER|Skeletal system|A thin, flat bone that forms the lower part of the nasal septum.",
+"SCALP|Integumentary system|The skin and tissue covering the top of the head, where most head hair grows.",
+"FLANK|Body regions|The side of the body between the ribs and the hip.",
+"GYRUS|Nervous system|A raised fold on the surface of the brain. The folds increase the surface area of the cerebral cortex.",
+"LOCUS|Cells|The specific position of a gene on a chromosome.",
+"TRAIT|Cells|A characteristic, such as eye color or blood type, that is passed from parents to offspring through genes.",
+"PUBIS|Skeletal system|The front part of the hip bone. The two pubic bones meet at the pubic symphysis.",
+"FIBER|Digestive system|Plant material that the body cannot digest. It adds bulk to stool and helps keep the bowels regular.",
+"SEMEN|Reproductive system|The fluid that carries sperm out of the male body. It contains secretions that nourish and protect the sperm.",
+"KIDNEY|Urinary system|One of two bean-shaped organs that filter the blood and make urine.",
+"TENDON|Muscular system|A tough cord of dense connective tissue that attaches a muscle to a bone.",
+"MUSCLE|Muscular system|Tissue that contracts to produce movement.",
+"SPLEEN|Lymphatic system|An organ in the upper left abdomen that filters the blood and removes old red blood cells.",
+"RETINA|Special senses|The light-sensitive layer at the back of the eye. It contains the rods and cones.",
+"CORNEA|Special senses|The clear, curved front surface of the eye. It bends incoming light toward the retina.",
+"DERMIS|Integumentary system|The layer of skin under the epidermis. It holds blood vessels, nerves, hair follicles, and glands.",
+"PLASMA|Cardiovascular system|The liquid part of blood. It is mostly water, with dissolved proteins, nutrients, and salts.",
+"SALIVA|Digestive system|Fluid made by the salivary glands. It moistens food and starts the chemical digestion of starch.",
+"THYMUS|Lymphatic system|A gland behind the sternum where T cells mature. It is largest and most active in childhood.",
+"PELVIS|Skeletal system|The basin-shaped ring of bones at the base of the spine. It supports the trunk and connects it to the legs.",
+"UTERUS|Reproductive system|The hollow, muscular organ where a fetus develops during pregnancy.",
+"ENAMEL|Digestive system|The hard outer covering of a tooth's crown. It is the hardest substance in the body.",
+"NEURON|Nervous system|A nerve cell. Neurons carry electrical signals through the nervous system.",
+"TONSIL|Lymphatic system|A mass of lymphatic tissue in the throat that helps defend against germs that are breathed in or swallowed.",
+"ATRIUM|Cardiovascular system|One of the two upper chambers of the heart. The atria receive blood returning to the heart.",
+"ARTERY|Cardiovascular system|A blood vessel that carries blood away from the heart.",
+"TISSUE|Tissues|A group of similar cells working together. The four basic types are epithelial, connective, muscle, and nervous tissue.",
+"LARYNX|Respiratory system|The voice box. It sits at the top of the trachea and contains the vocal cords.",
+"ENZYME|Chemistry of life|A protein that speeds up a chemical reaction without being used up.",
+"RADIUS|Skeletal system|The forearm bone on the thumb side. It rotates around the ulna to turn the palm up or down.",
+"FIBULA|Skeletal system|The thin bone on the outer side of the lower leg. It carries little weight but anchors muscles and helps form the ankle.",
+"SACRUM|Skeletal system|The triangular bone at the base of the spine, made of five fused vertebrae. It joins the hip bones to form the pelvis.",
+"COCCYX|Skeletal system|The tailbone, a small bone of fused vertebrae at the very bottom of the spine.",
+"SCLERA|Special senses|The tough white outer layer of the eye. It protects the eye and holds its shape.",
+"CERVIX|Reproductive system|The narrow lower end of the uterus that opens into the vagina.",
+"VAGINA|Reproductive system|The muscular canal that leads from the cervix to the outside of the body. It is also the birth canal.",
+"RECTUM|Digestive system|The last section of the large intestine. It stores feces until they leave the body.",
+"PLEURA|Respiratory system|The thin, two-layered membrane that covers the lungs and lines the chest cavity.",
+"TESTIS|Reproductive system|One of the two male gonads. It makes sperm and the hormone testosterone.",
+"EMBRYO|Reproductive system|A developing human from fertilization through about the eighth week. The major organs form during this time.",
+"OOCYTE|Reproductive system|An immature egg cell made in the ovary.",
+"ZYGOTE|Reproductive system|The single cell formed when a sperm fertilizes an egg.",
+"TONGUE|Digestive system|The muscular organ in the mouth that moves food, helps with speech, and holds taste buds.",
+"PALATE|Digestive system|The roof of the mouth. It separates the mouth from the nasal cavity.",
+"SEPTUM|Body regions|A wall that divides two cavities, such as the nasal septum or the wall between the heart's chambers.",
+"CORTEX|Body regions|The outer layer of an organ, such as the cerebral cortex of the brain or the cortex of the kidney.",
+"SULCUS|Nervous system|A shallow groove on the surface of the brain between two folds.",
+"DORSAL|Directional terms|Toward the back of the body. It means the same as posterior in humans.",
+"MEDIAL|Directional terms|Toward the midline of the body.",
+"DISTAL|Directional terms|Farther from where a limb attaches to the trunk. The hand is distal to the elbow.",
+"CAUDAL|Directional terms|Toward the tail end, or the lower part of the body.",
+"SUPINE|Directional terms|Lying face up, on the back.",
+"STAPES|Special senses|The stirrup, the smallest bone in the body. It passes sound vibrations from the middle ear to the inner ear.",
+"MYOSIN|Muscular system|A motor protein that forms the thick filaments in muscle cells. It pulls on actin to make a muscle contract.",
+"ALLELE|Cells|One of two or more versions of a gene. You inherit one allele for each gene from each parent.",
+"VENULE|Cardiovascular system|A small vein that collects blood from the capillaries.",
+"BICEPS|Muscular system|The muscle on the front of the upper arm. It bends the elbow and turns the palm up.",
+"SOLEUS|Muscular system|A flat calf muscle under the gastrocnemius. It points the foot down and helps keep you upright when standing.",
+"OSTEON|Skeletal system|The basic structural unit of compact bone: rings of bone matrix around a central canal that carries blood vessels.",
+"DENTIN|Digestive system|The hard, bonelike tissue that makes up most of a tooth, under the enamel.",
+"TUBULE|Tissues|A very small tube, such as the tubules of the kidney that turn filtered fluid into urine.",
+"OXYGEN|Respiratory system|A gas the body needs to make energy in cells. It is breathed in and carried by red blood cells.",
+"GENOME|Cells|The complete set of DNA in a cell, including all of its genes.",
+"AXILLA|Body regions|The armpit, the hollow under the shoulder where the arm meets the trunk.",
+"THORAX|Body regions|The chest, the part of the trunk between the neck and the diaphragm.",
+"NIPPLE|Reproductive system|The raised point on the breast where milk ducts open.",
+"BREAST|Reproductive system|The front of the chest. In females it holds the mammary glands, which make milk after childbirth.",
+"TEMPLE|Body regions|The flat area on the side of the head, between the eye and the ear.",
+"EYELID|Special senses|A fold of skin that covers and protects the eye. Blinking spreads tears over the eye's surface.",
+"FINGER|Body regions|One of the digits of the hand.",
+"CANINE|Digestive system|A pointed tooth between the incisors and the premolars, used for tearing food.",
+"MARROW|Skeletal system|The soft tissue inside bones. Red marrow makes blood cells, and yellow marrow stores fat.",
+"FASCIA|Muscular system|A sheet of connective tissue that wraps and separates muscles and organs.",
+"FLEXOR|Muscular system|A muscle that bends a joint, decreasing the angle between bones.",
+"MYELIN|Nervous system|A fatty sheath that wraps many axons. It insulates them and speeds up nerve signals.",
+"REFLEX|Nervous system|A fast, automatic response to a stimulus, such as pulling your hand away from something hot.",
+"LUNULA|Integumentary system|The pale half-moon shape at the base of a fingernail.",
+"MUCOSA|Tissues|A mucous membrane, the moist lining of body passages open to the outside, such as the mouth, gut, and airways.",
+"SEROSA|Tissues|A serous membrane, the thin, slick layer that covers organs in closed body cavities and reduces friction.",
+"STARCH|Chemistry of life|A complex carbohydrate that plants use to store glucose. Foods like bread and potatoes are rich in starch.",
+"SOLUTE|Chemistry of life|A substance dissolved in a liquid, such as salt dissolved in water.",
+"BUFFER|Chemistry of life|A chemical system that resists changes in pH. Buffers keep blood pH in a narrow, safe range.",
+"INTRON|Cells|A section of a gene that is cut out of messenger RNA before it is used to make a protein.",
+"GAMETE|Reproductive system|A sex cell: a sperm or an egg. Gametes carry half the usual number of chromosomes.",
+"AMNION|Reproductive system|The thin inner membrane that forms the fluid-filled sac around a developing fetus.",
+"URETER|Urinary system|One of two tubes that carry urine from the kidneys to the bladder.",
+"VESSEL|Cardiovascular system|A tube that carries a body fluid, such as blood or lymph.",
+"CILIUM|Cells|A single hairlike projection on the surface of a cell.",
+"CUBOID|Skeletal system|A cube-shaped bone on the outer side of the foot, one of the tarsal bones.",
+"LUNATE|Skeletal system|A crescent-shaped carpal bone in the wrist.",
+"RIBOSE|Chemistry of life|A five-carbon sugar that forms part of the backbone of RNA.",
+"PURINE|Chemistry of life|A type of nitrogen base with a double-ring structure. Adenine and guanine are purines.",
+"FIBRIN|Cardiovascular system|A threadlike protein that forms a mesh to hold a blood clot together.",
+"SODIUM|Chemistry of life|An electrolyte found mainly in the fluid outside cells. It helps control water balance and nerve signals.",
+"IODINE|Endocrine system|A mineral the thyroid gland needs to make its hormones.",
+"PEPSIN|Digestive system|An enzyme in the stomach that starts the digestion of proteins.",
+"LIPASE|Digestive system|An enzyme that breaks down fats. Most comes from the pancreas.",
+"MATRIX|Tissues|The material between the cells of a connective tissue, made of fibers and ground substance.",
+"LOBULE|Body regions|A small lobe or a subdivision of a lobe, such as the lobules of the liver or the earlobe.",
+"STOMACH|Digestive system|A J-shaped muscular organ that churns food and mixes it with acid and enzymes.",
+"BLADDER|Urinary system|The hollow, stretchy organ that stores urine until it leaves the body.",
+"HUMERUS|Skeletal system|The bone of the upper arm, between the shoulder and the elbow.",
+"PATELLA|Skeletal system|The kneecap. It sits inside the tendon of the quadriceps muscle at the front of the knee.",
+"SCAPULA|Skeletal system|The shoulder blade, a flat, triangular bone on the upper back.",
+"TRACHEA|Respiratory system|The windpipe. It carries air between the larynx and the bronchi.",
+"PHARYNX|Respiratory system|The throat. It is a shared passage for both air and food.",
+"ALVEOLI|Respiratory system|Tiny air sacs in the lungs where oxygen and carbon dioxide are exchanged with the blood.",
+"NEPHRON|Urinary system|The microscopic filtering unit of the kidney. Each kidney has about a million of them.",
+"HORMONE|Endocrine system|A chemical messenger released into the blood that changes the activity of target cells elsewhere in the body.",
+"THYROID|Endocrine system|A butterfly-shaped gland in the neck. Its hormones help set the body's metabolic rate.",
+"ABDOMEN|Body regions|The part of the trunk between the chest and the pelvis.",
+"SYNAPSE|Nervous system|The junction where a neuron passes a signal to another cell.",
+"STERNUM|Skeletal system|The breastbone, a flat bone in the middle of the chest.",
+"NUCLEUS|Cells|The membrane-bound structure that holds a cell's DNA.",
+"ANATOMY|Basic science|The study of the structure of the body and how its parts are arranged.|ana- (up, apart) + -tomy (cutting)",
+"TRICEPS|Muscular system|The muscle on the back of the upper arm. It straightens (extends) the elbow.",
+"DELTOID|Muscular system|The thick, triangular muscle that caps the shoulder. It lifts the arm out to the side.",
+"GLUTEUS|Muscular system|One of the three buttock muscles. The gluteus maximus is the largest and helps extend the hip when you stand up or climb.",
+"PHALANX|Skeletal system|One of the small bones of a finger or toe. Most fingers have three, and the thumb has two.",
+"ETHMOID|Skeletal system|A light, spongy skull bone between the eye sockets. It forms part of the nasal cavity.",
+"MAXILLA|Skeletal system|The upper jawbone. It holds the upper teeth and forms part of the eye sockets and the hard palate.",
+"CRANIUM|Skeletal system|The part of the skull that encloses and protects the brain.",
+"ISCHIUM|Skeletal system|The lower, back part of the hip bone. You sit on it.",
+"FORAMEN|Skeletal system|A hole or opening in a bone that lets nerves and blood vessels pass through.",
+"FISSURE|Anatomy|A narrow groove or slit, such as the deep grooves that separate the lobes of the brain or lungs.",
+"CONDYLE|Skeletal system|A rounded knob at the end of a bone that fits into a joint, such as at the lower end of the femur.",
+"FLEXION|Body movements|A bending movement that decreases the angle of a joint, such as bending the elbow.",
+"AGONIST|Muscular system|The main muscle that produces a movement, also called the prime mover.",
+"JEJUNUM|Digestive system|The middle section of the small intestine, between the duodenum and the ileum. Much nutrient absorption happens here.",
+"PYLORUS|Digestive system|The lower end of the stomach that opens into the duodenum. A ring of muscle here controls how fast the stomach empties.",
+"INCISOR|Digestive system|One of the flat, sharp front teeth used for cutting and biting food.",
+"GINGIVA|Digestive system|The gums. This soft tissue covers the jawbone and surrounds the base of the teeth.",
+"URETHRA|Urinary system|The tube that carries urine from the bladder to the outside of the body.",
+"MEDULLA|Nervous system|The lowest part of the brainstem, also called the medulla oblongata. It controls breathing, heart rate, and blood pressure.",
+"SCROTUM|Reproductive system|The pouch of skin that holds the testes outside the body, keeping them slightly cooler than body temperature.",
+"MEIOSIS|Cells|A type of cell division that makes sex cells (eggs and sperm) with half the usual number of chromosomes.",
+"MITOSIS|Cells|Cell division that produces two identical daughter cells. It is how the body grows and replaces cells.",
+"PROTEIN|Biochemistry|A large molecule made of chains of amino acids. Proteins build tissues and act as enzymes, hormones, and antibodies.",
+"GLUCOSE|Biochemistry|A simple sugar carried in the blood. It is the main fuel cells use to make energy.",
+"STEROID|Biochemistry|A type of lipid built on a four-ring structure. Cholesterol, cortisol, estrogen, and testosterone are steroids.",
+"CYTOSOL|Cells|The fluid part of the cytoplasm that surrounds the organelles inside a cell.|cyto- (cell) + -sol (solution)",
+"OSMOSIS|Cells|The movement of water across a membrane from where solutes are less concentrated to where they are more concentrated.",
+"VESICLE|Cells|A small sac surrounded by membrane that moves materials within a cell or into and out of it.",
+"KERATIN|Integumentary system|A tough, waterproof protein that makes up hair, nails, and the outer layer of skin.",
+"MELANIN|Integumentary system|The pigment that gives skin, hair, and eyes their color. It helps protect skin from ultraviolet light.",
+"ELASTIN|Tissues|A stretchy protein that lets tissues such as skin, arteries, and lungs spring back after being stretched.",
+"CUTICLE|Integumentary system|The thin fold of skin at the base of a fingernail or toenail. It helps seal out germs.",
+"ADIPOSE|Tissues|Fat tissue. It stores energy, insulates the body, and cushions organs.",
+"ANTIGEN|Immune system|A substance, often on a germ, that the immune system recognizes and responds to, for example by making antibodies.",
+"VACCINE|Immune system|A preparation that trains the immune system to recognize a germ, so the body can fight it off faster later.",
+"SYSTOLE|Cardiovascular system|The phase of the heartbeat when the ventricles contract and push blood out of the heart.",
+"CAROTID|Cardiovascular system|One of the main arteries on each side of the neck that supply blood to the head and brain. You can feel a pulse there.",
+"JUGULAR|Cardiovascular system|One of the large veins in the neck that drain blood from the head back toward the heart.",
+"NOSTRIL|Respiratory system|One of the two openings of the nose that let air into the nasal cavity.",
+"EARDRUM|Special senses|A thin membrane between the outer and middle ear that vibrates when sound waves hit it.",
+"COCHLEA|Special senses|The snail-shaped, fluid-filled part of the inner ear that turns sound vibrations into nerve signals.",
+"CHOROID|Special senses|The layer of the eye between the retina and the sclera. It is full of blood vessels that nourish the retina.",
+"MALLEUS|Special senses|The hammer, the first of the three tiny middle ear bones. It is attached to the eardrum.",
+"AURICLE|Special senses|The visible outer part of the ear, also called the pinna. It funnels sound into the ear canal.",
+"EARLOBE|Body regions|The soft, fleshy lower part of the outer ear.",
+"LATERAL|Directional terms|Farther from the midline of the body. The ears are lateral to the nose.",
+"VENTRAL|Directional terms|Toward the belly side of the body. In humans, ventral means the same as anterior.",
+"CRANIAL|Directional terms|Toward the head, or relating to the skull.",
+"CORONAL|Directional terms|Describes the frontal plane, which divides the body into front and back parts.",
+"FOREARM|Body regions|The part of the arm between the elbow and the wrist. It contains the radius and ulna.",
+"BUTTOCK|Body regions|One of the two rounded areas at the back of the hips, formed mostly by the gluteal muscles.",
+"KNUCKLE|Body regions|A joint of a finger, especially where the finger meets the hand.",
+"TOENAIL|Integumentary system|The hard plate of keratin that covers the top of the tip of each toe.",
+"VITAMIN|Nutrition|An organic nutrient needed in small amounts for normal body function. Most must come from food.",
+"MINERAL|Nutrition|An inorganic element, such as calcium or iron, that the body needs for health and gets from food.",
+"CALCIUM|Nutrition|A mineral that hardens bones and teeth. It is also needed for muscle contraction, nerve signals, and blood clotting.",
+"CALORIE|Nutrition|A unit of energy. The calories listed on food labels are actually kilocalories, each equal to 1,000 small calories.",
+"PEPTIDE|Biochemistry|A short chain of amino acids joined by peptide bonds. Long chains form proteins.",
+"HYGIENE|Health|Habits that keep the body clean and help prevent disease, such as handwashing and brushing teeth.",
+"PUBERTY|Growth and development|The stage when a child's body matures sexually and becomes able to reproduce.",
+"FATIGUE|Health|A feeling of tiredness or low energy that does not go away easily.",
+"BLISTER|Integumentary system|A small bubble of fluid under the outer layer of skin, often caused by rubbing or burns.",
+"FRECKLE|Integumentary system|A small, flat, tan or brown spot on the skin caused by extra melanin, often from sun exposure.",
+"SUNBURN|Integumentary system|Red, painful skin damage caused by too much ultraviolet light from the sun.",
+"OBESITY|Health|A condition of having excess body fat that raises the risk of problems such as diabetes and heart disease.",
+"SYMPTOM|Health|Something a person feels and reports that suggests a health problem, such as pain or nausea.",
+"EYELASH|Special senses|One of the short hairs along the edge of the eyelid that help keep dust out of the eye.",
+"LACTOSE|Biochemistry|The sugar found in milk. The enzyme lactase splits it into glucose and galactose.",
+"AMYLASE|Digestive system|An enzyme that breaks down starch into sugars. It is found in saliva and pancreatic juice.",
+"TRYPSIN|Digestive system|A protein-digesting enzyme made by the pancreas and activated in the small intestine.",
+"ALBUMIN|Cardiovascular system|The most abundant protein in blood plasma. Made by the liver, it helps keep fluid inside blood vessels.",
+"DIPLOID|Cells|Having two full sets of chromosomes, one from each parent. Most human body cells are diploid, with 46 chromosomes.|diplo- (double) + -oid (like)",
+"HAPLOID|Cells|Having one set of chromosomes. Human eggs and sperm are haploid, with 23 chromosomes.|haplo- (single) + -oid (like)",
+"PAPILLA|Special senses|A small bump, such as those on the tongue, many of which hold taste buds.",
+"CLAVICLE|Skeletal system|The collarbone. It connects the sternum to the scapula.",
+"LIGAMENT|Skeletal system|A band of dense connective tissue that connects one bone to another.",
+"PANCREAS|Digestive system|An organ behind the stomach that releases digestive enzymes and the hormones insulin and glucagon.",
+"SKELETON|Skeletal system|The framework of bones and cartilage that supports the body. A typical adult skeleton has 206 bones.",
+"CEREBRUM|Nervous system|The largest part of the brain, divided into right and left hemispheres.",
+"VERTEBRA|Skeletal system|One of the bones that stack together to form the spinal column.",
+"PLATELET|Cardiovascular system|A small cell fragment in the blood that helps form clots.",
+"MEMBRANE|Cells|A thin, flexible layer that covers or separates structures, such as the plasma membrane around a cell.",
+"BRONCHUS|Respiratory system|One of the large airways that branch off the trachea and carry air into the lungs.",
+"MANDIBLE|Skeletal system|The lower jawbone. It forms a movable joint with the skull, which lets you chew and speak.",
+"SPHENOID|Skeletal system|A bat-shaped bone at the base of the skull. It helps form the floor of the cranium and the eye sockets.",
+"PARIETAL|Skeletal system|One of the two bones forming the top and sides of the skull. The word also means relating to the wall of a body cavity.",
+"TEMPORAL|Skeletal system|One of the two skull bones at the sides of the head, around the ears.",
+"ACROMION|Skeletal system|The bony tip of the scapula at the top of the shoulder. It joins the clavicle.",
+"MENISCUS|Skeletal system|A C-shaped pad of cartilage in the knee that cushions the joint between the femur and tibia.",
+"TUBERCLE|Skeletal system|A small, rounded bump on a bone where a muscle or ligament attaches.",
+"FASCICLE|Muscular system|A bundle of muscle fibers or nerve fibers wrapped in connective tissue.",
+"ROTATION|Body movements|Turning a bone around its own long axis, such as shaking your head no.",
+"DUODENUM|Digestive system|The first part of the small intestine, just after the stomach. Bile and pancreatic juice enter here.",
+"APPENDIX|Digestive system|A small, finger-shaped tube attached to the cecum, where the small and large intestines meet.",
+"PREMOLAR|Digestive system|One of the teeth between the canines and the molars, used for crushing and grinding food.",
+"PROSTATE|Reproductive system|A walnut-sized gland below the male bladder that surrounds the urethra and adds fluid to semen.",
+"PLACENTA|Reproductive system|The organ that forms in the uterus during pregnancy. It passes oxygen and nutrients from mother to fetus and removes wastes.",
+"GLYCOGEN|Biochemistry|The stored form of glucose, kept mainly in the liver and skeletal muscles.",
+"RIBOSOME|Cells|A tiny structure in the cell that builds proteins by reading messenger RNA.",
+"LYSOSOME|Cells|A membrane sac filled with digestive enzymes that breaks down worn-out cell parts and debris.|lyso- (dissolving) + -some (body)",
+"MUTATION|Genetics|A change in the DNA sequence of a gene. Some mutations are harmless, and some cause disease.",
+"GRADIENT|Cells|A difference in concentration or pressure between two areas. Substances tend to move down a gradient, from high to low.",
+"RECEPTOR|Cells|A protein that binds a specific signal molecule, such as a hormone, and triggers a response in the cell.",
+"COLLAGEN|Tissues|The most abundant protein in the body. Its strong fibers give strength to skin, bone, tendons, and ligaments.",
+"FOLLICLE|Integumentary system|A small sac or cavity, such as the hair follicle in the skin, from which a hair grows.",
+"DENDRITE|Nervous system|A short, branching extension of a neuron that receives signals and carries them toward the cell body.",
+"THALAMUS|Nervous system|A relay center deep in the brain. Most sensory information passes through it on the way to the cerebral cortex.",
+"MIDBRAIN|Nervous system|The top part of the brainstem. It helps control eye movements and reflexes to sights and sounds.",
+"MENINGES|Nervous system|The three protective membranes that cover the brain and spinal cord: the dura mater, arachnoid mater, and pia mater.",
+"GANGLION|Nervous system|A cluster of nerve cell bodies located outside the brain and spinal cord.",
+"GLUCAGON|Endocrine system|A hormone from the pancreas that raises blood sugar by telling the liver to release glucose.",
+"CORTISOL|Endocrine system|A stress hormone made by the adrenal glands. It raises blood sugar and helps the body respond to stress.",
+"ESTROGEN|Endocrine system|A main female sex hormone, made mostly by the ovaries. It shapes female development and the menstrual cycle.",
+"OXYTOCIN|Endocrine system|A hormone released by the posterior pituitary that causes uterine contractions during labor and milk let-down during breastfeeding.",
+"ANTIBODY|Immune system|A Y-shaped protein made by B cells that binds to a specific antigen and marks it for destruction.",
+"IMMUNITY|Immune system|The body's ability to resist infection and disease.",
+"PATHOGEN|Immune system|A germ, such as a bacterium or virus, that can cause disease.|patho- (disease) + -gen (producing)",
+"BACTERIA|Microbiology|Single-celled microorganisms without a nucleus. Many are harmless or helpful, and some cause disease.",
+"MONOCYTE|Blood|The largest type of white blood cell. It leaves the blood and becomes a macrophage that engulfs germs and debris.",
+"BASOPHIL|Blood|The least common type of white blood cell. It releases histamine during allergic reactions and inflammation.",
+"DOPAMINE|Nervous system|A neurotransmitter involved in movement, motivation, and the brain's reward system.",
+"DIASTOLE|Cardiovascular system|The phase of the heartbeat when the heart muscle relaxes and the chambers fill with blood.",
+"ANTERIOR|Directional terms|Toward the front of the body. The sternum is anterior to the heart.",
+"SUPERIOR|Directional terms|Toward the head or above. The head is superior to the neck.",
+"INFERIOR|Directional terms|Away from the head or below. The knee is inferior to the hip.",
+"PROXIMAL|Directional terms|Closer to where a limb attaches to the trunk. The elbow is proximal to the wrist.",
+"SAGITTAL|Directional terms|Describes a plane that divides the body into right and left parts.",
+"SHOULDER|Body regions|The region where the arm joins the trunk, around the joint between the humerus and the scapula.",
+"FOREHEAD|Body regions|The part of the face above the eyebrows, over the frontal bone.",
+"NUTRIENT|Nutrition|A substance from food that the body needs for energy, growth, or repair, such as protein, fat, or vitamins.",
+"EXERCISE|Health|Physical activity done to improve or keep up fitness and health.",
+"HEADACHE|Health|Pain in the head or upper neck. Most headaches are harmless, such as tension headaches.",
+"DANDRUFF|Integumentary system|Flakes of dead skin shed from the scalp, often with mild itching.",
+"MIGRAINE|Health|A type of recurring headache, often throbbing and on one side, that may come with nausea and sensitivity to light.",
+"APPETITE|Health|The natural desire to eat food.",
+"MOLECULE|Basic science|Two or more atoms bonded together. Water is a molecule made of two hydrogen atoms and one oxygen atom.",
+"FRUCTOSE|Biochemistry|A simple sugar found in fruit and honey. Table sugar is made of glucose and fructose joined together.",
+"GENOTYPE|Genetics|The set of alleles a person carries for a trait, which is their genetic makeup.",
+"ANAPHASE|Cells|The stage of mitosis when sister chromatids pull apart and move to opposite ends of the cell.",
+"PROPHASE|Cells|The first stage of mitosis. Chromatin condenses into visible chromosomes, and the nuclear envelope breaks down.",
+"ORGANISM|Basic science|Any individual living thing, such as a bacterium, plant, or person.",
+"ALLERGEN|Immune system|A normally harmless substance, such as pollen or dust, that triggers an allergic reaction in some people.",
+"ISOTONIC|Cells|Describes a solution with the same solute concentration as the cell, so there is no net movement of water in or out.|iso- (equal) + -tonic (tension)",
+"EXOCRINE|Endocrine system|Describes glands that release secretions through ducts, such as sweat and salivary glands.|exo- (outside) + -crine (secrete)",
+"EVERSION|Body movements|Turning the sole of the foot outward, away from the midline.",
+"CERVICAL|Body regions|Relating to the neck. The spine has seven cervical vertebrae. The word also refers to the cervix of the uterus.",
+"THORACIC|Body regions|Relating to the chest. The twelve thoracic vertebrae are where the ribs attach.",
+"BACKBONE|Skeletal system|The everyday name for the spine, the column of vertebrae that runs down the back.",
+"TAILBONE|Skeletal system|The everyday name for the coccyx, the small triangular bone at the bottom of the spine.",
+"GLYCEROL|Biochemistry|A small molecule that forms the backbone of a triglyceride, with three fatty acids attached.",
+"CYTOSINE|Genetics|One of the four bases in DNA. It pairs with guanine.",
+"EPIDEMIC|Public health|A sudden rise in cases of a disease in a community or region, well above what is normally expected.",
+"PANDEMIC|Public health|An epidemic that spreads across several countries or continents.",
+"HEREDITY|Genetics|The passing of traits from parents to children through genes.",
+"GENETICS|Genetics|The study of genes and how traits are inherited.",
+"STRIATED|Tissues|Having a striped look under the microscope. Skeletal and cardiac muscle are striated because of how actin and myosin are arranged.",
+"FILTRATE|Urinary system|The fluid filtered from the blood into the nephron. The kidney then processes it into urine.",
+"ANDROGEN|Endocrine system|A male sex hormone, such as testosterone. Androgens are also present in smaller amounts in females.",
+"VISCERAL|Body regions|Relating to internal organs. The visceral pleura, for example, covers the surface of the lung.",
+"CUSP|Cardiology|One of the flaps (leaflets) of a heart valve. The cusps open and close to keep blood moving in one direction."
+],
+"nursing": [
+"CYST|Pathology|A closed sac in tissue that holds fluid, air, or semisolid material.",
+"CLOT|Hematology|A gel-like mass of platelets and fibrin that forms to stop bleeding.",
+"RASH|Integumentary|An area of skin that changes in color or texture, such as redness, bumps, or scaling.",
+"GOUT|Musculoskeletal|A painful type of arthritis caused by uric acid crystals deposited in a joint, often the big toe.",
+"COMA|Neurologic|A state of deep unconsciousness in which a person cannot be awakened and does not respond purposefully.",
+"GAIT|Assessment|A person's pattern of walking. Nurses and therapists assess it to judge balance and fall risk.",
+"ACNE|Integumentary|A skin condition in which hair follicles become clogged with oil and dead skin cells, causing pimples.",
+"DOSE|Pharmacology|The amount of a drug given at one time.",
+"SCAR|Integumentary|Fibrous tissue that replaces normal skin or tissue after an injury heals.",
+"ACHE|Assessment|A dull, steady pain, such as a headache or a backache.",
+"BOIL|Integumentary|A painful, pus-filled bump that forms when a hair follicle becomes infected, usually by staph bacteria. The medical term is furuncle.",
+"CAST|Musculoskeletal|A hard shell of plaster or fiberglass that holds a broken bone still while it heals. Nurses check the skin and circulation beyond it.",
+"CORN|Integumentary|A small area of thick, hardened skin on the foot, caused by repeated pressure or rubbing.",
+"COLD|Respiratory|The common cold: a mild viral infection of the nose and throat that causes a runny nose, sneezing, and sore throat.",
+"WART|Integumentary|A small, rough skin growth caused by the human papillomavirus (HPV).",
+"MOLE|Integumentary|A common skin growth made of clusters of pigment cells. A mole that changes in size, shape, or color should be checked for skin cancer.",
+"BURN|Wound care|Tissue damage caused by heat, chemicals, electricity, radiation, or friction. Burns are graded by how deep the damage goes.",
+"SORE|Wound care|A painful or broken area of skin or mucous membrane, such as a pressure sore or a mouth sore.",
+"LUMP|Assessment|A swelling or mass that can be felt under the skin or in tissue. A new lump should be evaluated by a provider.",
+"DRIP|Pharmacology|A slow, continuous infusion of fluid or medication into a vein, often controlled by an IV pump.",
+"ITCH|Integumentary|An irritating skin sensation that creates the urge to scratch. The medical term is pruritus.",
+"PILL|Pharmacology|A small, solid dose of medication taken by mouth, such as a tablet or capsule.",
+"VIAL|Equipment|A small glass or plastic bottle with a rubber stopper that holds a liquid or powdered medication for injection.",
+"SWAB|Equipment|A small piece of cotton or foam on a stick, used to collect a specimen or to clean or apply something to a surface.",
+"MASK|Infection control|A covering worn over the nose and mouth to block droplets and protect patients and staff from infection.",
+"GOWN|Infection control|A protective garment worn over clothing to keep blood, body fluids, and germs off the skin and clothes.",
+"STYE|Eye|A red, painful lump on the edge of the eyelid, usually caused by a bacterial infection of an oil gland.",
+"SCAB|Wound care|A dry, crusty covering of dried blood and fluid that forms over a healing wound.",
+"WELT|Integumentary|A raised, red, often itchy ridge on the skin, caused by a blow, a bite, or an allergic reaction.",
+"TAPE|Equipment|Adhesive strips used to secure dressings, tubes, and IV lines to the skin.",
+"PAIN|Assessment|An unpleasant sensation linked to actual or possible tissue damage. Nurses often call it the fifth vital sign and rate it on a pain scale.",
+"DRUG|Pharmacology|Any substance used to prevent, diagnose, or treat a disease, or that changes how the body works.",
+"TUBE|Equipment|A hollow, flexible channel placed in the body to deliver or remove substances, such as a feeding tube or chest tube.",
+"EDEMA|Assessment|Swelling caused by excess fluid trapped in body tissues.",
+"APNEA|Respiratory|A pause in breathing.|a- (without) + -pnea (breathing)",
+"ENEMA|Procedures|Fluid placed into the rectum to empty the bowel or to give medication.",
+"STOMA|Procedures|A surgically created opening on the surface of the body, such as for a colostomy.",
+"BOLUS|Pharmacology|A single dose of medication or fluid given all at once, such as an IV push. In digestion, it also means a rounded mass of chewed food.",
+"ULCER|Pathology|An open sore where the surface layer of skin or a mucous membrane has broken down.",
+"POLYP|Pathology|A growth that projects out from a mucous membrane, such as the lining of the colon.",
+"FEVER|Assessment|A body temperature above normal, usually a sign that the body is fighting an infection.",
+"SHOCK|Critical care|A life-threatening state in which blood flow is too low to deliver enough oxygen to the tissues.",
+"STENT|Procedures|A small tube placed inside a blood vessel or duct to hold it open.",
+"BRUIT|Assessment|A whooshing sound heard with a stethoscope over an artery. It suggests turbulent blood flow, often from narrowing.",
+"TOXIN|Pathology|A poison made by a living organism, such as a bacterium.",
+"SPASM|Musculoskeletal|A sudden, involuntary contraction of a muscle.",
+"HIVES|Immune|Raised, itchy welts on the skin, often from an allergic reaction. The medical term is urticaria.",
+"ATONY|Obstetrics|Loss of normal muscle tone. Uterine atony after birth is a leading cause of postpartum hemorrhage.|a- (without) + ton (tone, tension) + -y",
+"CRAMP|Musculoskeletal|A sudden, painful, involuntary tightening of a muscle that does not relax right away.",
+"COLIC|Pediatrics|Long bouts of intense crying in an otherwise healthy infant. The word also describes cramping pain from a hollow organ, such as renal colic.",
+"CROUP|Pediatrics|A viral infection in young children that swells the upper airway, causing a barking cough and sometimes stridor.",
+"MUMPS|Infectious disease|A contagious viral illness that causes painful swelling of the salivary glands near the jaw. The MMR vaccine prevents it.",
+"SHUNT|Procedures|A passage or tube that diverts a body fluid from one place to another, such as a shunt that drains fluid from the brain.",
+"GAUZE|Wound care|A thin, loosely woven fabric used for dressings, packing wounds, and absorbing drainage.",
+"DRAIN|Procedures|A tube placed in a wound or body cavity to remove fluid, blood, or pus so it does not collect.",
+"BRACE|Equipment|A device worn to support, align, or limit the movement of a body part, such as a knee brace or back brace.",
+"WHEAL|Integumentary|A raised, pale or red, often itchy area of skin that appears quickly and fades, such as a hive or a mosquito bite.",
+"SLING|Equipment|A cloth support that holds an injured arm against the body to keep it still and comfortable.",
+"CHILL|Assessment|A feeling of coldness, often with shivering, that frequently comes with a rising fever.",
+"COUGH|Respiratory|A forceful burst of air from the lungs that clears the airways of mucus and irritants.",
+"FAINT|Neurologic|To lose consciousness briefly because blood flow to the brain drops. The medical term is syncope.",
+"SCALD|Wound care|A burn caused by hot liquid or steam.",
+"BLEED|Hematology|An episode of bleeding, such as a nosebleed or a gastrointestinal bleed.",
+"LABOR|Obstetrics|The process of childbirth, in which uterine contractions open the cervix and push the baby out.",
+"VOMIT|Gastrointestinal|To forcefully empty the stomach contents through the mouth. The medical term is emesis.",
+"GRAFT|Procedures|Tissue moved from one place to another to repair a defect, such as a skin graft over a burn.",
+"TINEA|Integumentary|A fungal infection of the skin, hair, or nails, such as ringworm or athlete's foot.",
+"LUPUS|Immune|A chronic autoimmune disease in which the immune system attacks the body's own tissues, such as the skin, joints, and kidneys.",
+"MANIA|Mental health|A period of abnormally high energy and elevated or irritable mood, with racing thoughts and little need for sleep. It is seen in bipolar disorder.",
+"RIGOR|Assessment|A sudden episode of intense shaking and chills, often as a fever rises. Rigors can be a sign of serious infection.",
+"PALSY|Neurologic|Paralysis or weakness of a body part, sometimes with tremor, as in cerebral palsy.",
+"CRUST|Integumentary|A dried layer of serum, blood, or pus on the skin surface, such as on a healing sore.",
+"PATCH|Pharmacology|A medicated adhesive pad placed on the skin that releases a drug slowly through the skin into the blood.",
+"CREAM|Pharmacology|A semisolid mix of oil and water applied to the skin to deliver medication or moisture.",
+"SALVE|Pharmacology|A soothing ointment applied to the skin to heal or protect it.",
+"SYRUP|Pharmacology|A liquid form of medication made with a concentrated sugar solution, often used for children.",
+"DRAPE|Equipment|A sterile sheet placed around a surgical or procedure site to keep the area clean.",
+"GLOVE|Infection control|A protective hand covering, either clean or sterile, that keeps germs and body fluids off the hands.",
+"STOOL|Gastrointestinal|Solid waste passed from the bowel. Nurses note its color, amount, and consistency.",
+"BLOAT|Gastrointestinal|A feeling of fullness and swelling in the abdomen, often from gas.",
+"BELCH|Gastrointestinal|To release gas from the stomach through the mouth. Also called burping.",
+"WOUND|Wound care|An injury that breaks the skin or other tissue, such as a cut, puncture, or surgical incision.",
+"STING|Integumentary|An injury from an insect or animal that injects venom, causing pain, redness, and swelling.",
+"GRAZE|Wound care|A minor injury in which the top layer of skin is scraped off. The medical term is abrasion.",
+"SMEAR|Procedures|A thin layer of a sample, such as blood or cervical cells, spread on a glass slide to be examined under a microscope.",
+"VENOM|Pathology|A toxic substance injected by an animal, such as a snake or bee, through a bite or sting.",
+"PANIC|Mental health|A sudden wave of intense fear with physical symptoms such as a racing heart, sweating, and shortness of breath.",
+"YEAST|Infectious disease|A type of fungus. Candida yeast can overgrow and cause thrush or vaginal infections, especially after antibiotics.",
+"SCRUB|Infection control|Thorough washing of the hands and forearms with antiseptic soap before surgery.",
+"FLARE|Assessment|A sudden worsening of symptoms in a chronic disease, such as a lupus or arthritis flare.",
+"CLAMP|Equipment|A surgical instrument used to grip tissue or squeeze a vessel or tube closed.",
+"PROBE|Equipment|A slender instrument or sensor placed on or in the body to measure something, such as a temperature probe.",
+"CHART|Documentation|The patient's medical record, where care, assessments, and treatments are documented.",
+"FLORA|Infection control|The normal community of microorganisms that live on the skin and in the gut. Antibiotics can upset it.",
+"GRIEF|Mental health|The emotional response to a loss, such as a death. Nurses support patients and families through it.",
+"FLUSH|Pharmacology|A small amount of saline pushed through an IV line to clear it and keep it open. Flushing also means redness of the skin.",
+"POLIO|Infectious disease|A viral infection that can attack the spinal cord and cause paralysis. Vaccination has made it rare.",
+"RETCH|Gastrointestinal|To heave or try to vomit without bringing anything up. Also called dry heaves.",
+"TUMOR|Pathology|An abnormal mass of tissue that forms when cells grow and divide too much. It can be benign or malignant.",
+"SULFA|Pharmacology|Short for sulfonamide, a group of antibiotics. Sulfa allergy is a common entry on allergy lists.",
+"LOUSE|Infectious disease|A tiny wingless insect that lives on the scalp or body and feeds on blood. Head lice spread by close contact.",
+"CLEFT|Pediatrics|An opening or split present at birth, as in a cleft lip or cleft palate. It can make feeding hard.",
+"PURGE|Mental health|To rid the body of food by self-induced vomiting or misuse of laxatives, as seen in bulimia.",
+"BASIN|Equipment|A shallow bowl used at the bedside, such as a wash basin or a kidney-shaped emesis basin.",
+"MILIA|Pediatrics|Tiny white bumps on the skin, common on a newborn's nose and cheeks. They clear on their own.",
+"SHEAR|Wound care|A force that occurs when skin stays in place while deeper tissue slides, such as when a patient slides down in bed. It raises the risk of pressure injury.",
+"SEPSIS|Critical care|Life-threatening organ dysfunction caused by the body's dysregulated response to an infection.",
+"STROKE|Neurologic|Brain injury caused by a blocked or ruptured blood vessel in the brain.",
+"ANEMIA|Hematology|Too few red blood cells or too little hemoglobin, which lowers the blood's ability to carry oxygen.|an- (without) + -emia (blood condition)",
+"ASTHMA|Respiratory|A chronic condition in which the airways become inflamed and narrowed, causing wheezing and shortness of breath.",
+"LESION|Pathology|Any abnormal area of tissue, such as a wound, sore, or growth.",
+"TRIAGE|Emergency care|Sorting patients by how urgently they need care.",
+"SUTURE|Procedures|A stitch used to close a wound. In anatomy, the word also names an immovable joint between skull bones.",
+"TREMOR|Neurologic|Involuntary, rhythmic shaking of a body part.",
+"EMESIS|Gastrointestinal|Vomiting.",
+"NAUSEA|Gastrointestinal|An uneasy feeling in the stomach with the urge to vomit.",
+"PALLOR|Assessment|Unusually pale skin. It can signal anemia, shock, or poor blood flow.",
+"WHEEZE|Respiratory|A high-pitched whistling sound made as air moves through narrowed airways.",
+"ATAXIA|Neurologic|Loss of muscle coordination, which can cause unsteady walking or clumsy movements.|a- (without) + tax (order, arrangement) + -ia (condition)",
+"GOITER|Endocrine|An enlarged thyroid gland, seen as swelling at the front of the neck.",
+"BIOPSY|Procedures|Removing a small sample of tissue so it can be examined under a microscope.|bio- (life) + -opsy (viewing)",
+"SPUTUM|Respiratory|Mucus coughed up from the lower airways.",
+"ANGINA|Cardiovascular|Chest pain caused by reduced blood flow to the heart muscle.",
+"HERNIA|Gastrointestinal|A bulge of an organ or tissue through a weak spot in the wall that normally holds it in place.",
+"SALINE|Pharmacology|A sterile salt water solution. Normal saline is 0.9% sodium chloride.",
+"LOCHIA|Obstetrics|Vaginal discharge of blood, mucus, and tissue after childbirth as the uterus heals.",
+"FUNDUS|Obstetrics|The top of the uterus. After birth, nurses check its height and firmness.",
+"MURMUR|Cardiovascular|An extra sound heard during the heartbeat, caused by turbulent blood flow through the heart.",
+"SPLINT|Equipment|A rigid support that holds an injured body part still, often used before a cast or in first aid.",
+"SPRAIN|Musculoskeletal|A stretched or torn ligament, often at the ankle or wrist.",
+"STRAIN|Musculoskeletal|A stretched or torn muscle or tendon, often from overuse or lifting.",
+"BRUISE|Integumentary|Discolored skin caused by blood leaking from small vessels under the skin after an injury. The medical term is contusion.",
+"ECZEMA|Integumentary|A chronic condition that makes the skin dry, red, itchy, and inflamed. Also called atopic dermatitis.",
+"HERPES|Infectious disease|A group of viral infections that cause painful blisters, such as cold sores or genital herpes. The virus stays in the body for life.",
+"THRUSH|Infectious disease|A yeast infection of the mouth caused by Candida, seen as white patches. It is common in infants and after antibiotics.",
+"RABIES|Infectious disease|A deadly viral infection of the brain spread by the bite of an infected animal. Prompt vaccination after exposure prevents it.",
+"TETANY|Neurologic|Involuntary muscle cramps and spasms, most often caused by low calcium in the blood.",
+"SCURVY|Nutrition|A disease caused by lack of vitamin C. It causes bleeding gums, easy bruising, and poor wound healing.",
+"OTITIS|Ear|Inflammation of the ear. Otitis media, a middle ear infection, is common in children.|ot- (ear) + -itis (inflammation)",
+"PHLEGM|Respiratory|Thick mucus made in the airways, especially during a respiratory infection.",
+"CARIES|Dental|Tooth decay, or cavities, caused by acids made by mouth bacteria.",
+"PLAQUE|Pathology|A buildup of material on a surface. In arteries, fatty plaque narrows vessels. On teeth, it is a sticky film of bacteria.",
+"NODULE|Assessment|A small, firm lump of tissue that can be felt or seen on imaging, such as a thyroid or lung nodule.",
+"BUNION|Musculoskeletal|A bony bump at the base of the big toe that forms when the toe angles toward the other toes.",
+"CALLUS|Integumentary|A thick, hardened area of skin caused by repeated friction. The word also names the new bone that forms when a fracture heals.",
+"ESCHAR|Wound care|Dry, black or brown dead tissue that covers a wound, such as a deep burn or a pressure injury.",
+"SLOUGH|Wound care|Soft, moist dead tissue in a wound, usually yellow, tan, or gray. It must often be removed for healing.",
+"TRAUMA|Emergency care|A serious physical injury, such as from a crash or a fall. The word is also used for a deeply distressing experience.",
+"INJURY|Emergency care|Damage to the body from an outside force, such as a fall, burn, or cut.",
+"EUPNEA|Respiratory|Normal, quiet, effortless breathing.|eu- (good, normal) + -pnea (breathing)",
+"LANUGO|Pediatrics|Fine, soft hair that covers a fetus. Some may still be present on a newborn, especially a preterm baby.",
+"VERNIX|Pediatrics|A white, cheesy coating that protects a baby's skin in the uterus. It is often seen on newborns at birth.",
+"BREECH|Obstetrics|A position in which the baby's buttocks or feet, rather than the head, are positioned to come out first.",
+"LAVAGE|Procedures|Washing out a body cavity or organ with fluid, such as a gastric lavage.",
+"GAVAGE|Procedures|Feeding liquid nutrition through a tube passed into the stomach, often used for preterm infants.",
+"OSTOMY|Procedures|A surgery that creates an opening (stoma) from an internal organ to the body surface, such as a colostomy.",
+"STAPLE|Wound care|A metal clip used to close a wound or surgical incision. It is removed with a special tool once the wound heals.",
+"NEEDLE|Equipment|A thin, hollow, sharp tube attached to a syringe or IV line, used to inject medication or draw fluid.",
+"SHARPS|Infection control|Needles, scalpels, and other sharp items that can cut or puncture skin. They go in a puncture-proof sharps container.",
+"LANCET|Equipment|A small, sharp blade or point used to prick the skin for a drop of blood, such as for a glucose check.",
+"AMPULE|Pharmacology|A small sealed glass container holding one dose of a liquid medication. The neck is snapped open, and a filter needle is used to draw it up.",
+"TABLET|Pharmacology|A solid, pressed dose of medication taken by mouth.",
+"LOTION|Pharmacology|A thin, liquid preparation spread on the skin to soothe, moisturize, or deliver medicine.",
+"ELIXIR|Pharmacology|A clear, sweetened liquid medication that contains alcohol.",
+"OPIOID|Pharmacology|A class of strong pain medications, such as morphine. They can slow breathing, and naloxone reverses them.",
+"OPIATE|Pharmacology|A pain medication made from the opium poppy, such as morphine or codeine.",
+"STATIN|Pharmacology|A class of drugs that lower blood cholesterol to reduce the risk of heart attack and stroke.",
+"EMETIC|Pharmacology|A substance that causes vomiting.",
+"FOMITE|Infection control|An object or surface that can carry germs from one person to another, such as a doorknob or stethoscope.",
+"VECTOR|Infection control|A living carrier, such as a mosquito or tick, that spreads an infection from one host to another.",
+"PLAGUE|Infectious disease|A serious bacterial infection spread mainly by fleas from rodents. It is treated with antibiotics.",
+"DENGUE|Infectious disease|A viral infection spread by mosquitoes that causes high fever, severe body aches, and rash.",
+"HICCUP|Respiratory|A sudden, involuntary spasm of the diaphragm that makes a short \"hic\" sound as the vocal cords snap shut.",
+"SNEEZE|Respiratory|A sudden, forceful burst of air through the nose and mouth that clears irritants from the nose.",
+"TWITCH|Neurologic|A brief, small, involuntary muscle movement.",
+"STUPOR|Neurologic|A state of near unconsciousness in which a person responds only to strong stimulation, such as pain.",
+"PHOBIA|Mental health|An intense, lasting fear of a specific object or situation that leads a person to avoid it.",
+"AUTISM|Pediatrics|A developmental condition that affects communication and social interaction and often involves repetitive behaviors.",
+"REFLUX|Gastrointestinal|Backward flow of stomach contents into the esophagus, which can cause heartburn.",
+"FLATUS|Gastrointestinal|Gas passed from the bowel through the anus. After surgery, passing flatus shows the bowel is waking up.",
+"INFANT|Pediatrics|A baby from birth to about one year of age.",
+"MYOPIA|Eye|Nearsightedness: near objects look clear, but distant objects look blurry.",
+"CRUTCH|Equipment|A support placed under the arm or forearm that helps a person walk while keeping weight off an injured leg.",
+"WALKER|Equipment|A lightweight frame that a person holds while walking for support and balance.",
+"BEDPAN|Equipment|A shallow pan used for urination or bowel movements by a patient who cannot get out of bed.",
+"URINAL|Equipment|A bottle-shaped container used to collect urine from a patient who cannot get to the toilet.",
+"GURNEY|Equipment|A wheeled stretcher used to move patients.",
+"COLLAR|Equipment|A cervical collar: a stiff brace around the neck that keeps the spine still after a possible neck injury.",
+"BINDER|Equipment|A wide elastic band wrapped around the abdomen or chest to support a surgical incision or reduce pain.",
+"CANCER|Pathology|A disease in which abnormal cells grow out of control and can invade nearby tissue and spread to other parts of the body.",
+"ANOXIA|Respiratory|A total lack of oxygen in the blood or tissues. The brain is damaged within minutes.|an- (without) + ox (oxygen) + -ia (condition)",
+"NIACIN|Nutrition|Vitamin B3, a nutrient the body uses to turn food into energy. A severe lack of it causes pellagra.",
+"FOLATE|Nutrition|Vitamin B9, needed to make DNA and red blood cells. Enough folate before and during pregnancy helps prevent neural tube defects.",
+"TOXOID|Pharmacology|A bacterial toxin that has been made harmless and is used as a vaccine, such as tetanus toxoid.",
+"SPACER|Equipment|A tube attached to a metered-dose inhaler that helps more of the medication reach the lungs.",
+"SEIZURE|Neurologic|A burst of abnormal electrical activity in the brain that can change movement, behavior, or awareness.",
+"SYNCOPE|Neurologic|Fainting: a brief loss of consciousness caused by a temporary drop in blood flow to the brain.",
+"DYSPNEA|Respiratory|Difficult or labored breathing, felt as shortness of breath.|dys- (difficult) + -pnea (breathing)",
+"VERTIGO|Neurologic|A false sense that you or your surroundings are spinning.",
+"HYPOXIA|Respiratory|Too little oxygen reaching the body's tissues.|hyp- (below, deficient) + ox (oxygen) + -ia (condition)",
+"ABSCESS|Pathology|A walled-off pocket of pus caused by infection.",
+"FISTULA|Pathology|An abnormal passage between two organs, or between an organ and the skin.",
+"INSULIN|Pharmacology|A hormone from the pancreas that lowers blood glucose. It is also given as a medication to treat diabetes.",
+"HEPARIN|Pharmacology|An anticoagulant medication that keeps blood clots from forming or growing.",
+"STRIDOR|Respiratory|A harsh, high-pitched sound during breathing caused by a blocked upper airway. It can be an emergency.",
+"ALLERGY|Immune|An immune overreaction to a normally harmless substance, such as pollen or a food.",
+"MALAISE|Assessment|A general feeling of being unwell, tired, or uncomfortable, often the first sign of an illness.",
+"SCABIES|Integumentary|A very itchy skin infestation caused by tiny mites that burrow into the skin. It spreads through close skin contact.",
+"MEASLES|Infectious disease|A highly contagious viral illness that causes fever, cough, runny nose, red eyes, and a spreading rash. Vaccination prevents it.",
+"TETANUS|Infectious disease|A bacterial infection, often entering through a deep wound, whose toxin causes painful muscle stiffness and spasms, including lockjaw.",
+"RICKETS|Pediatrics|Softening and weakening of the bones in children, usually from a lack of vitamin D, calcium, or phosphate. It can cause bowed legs.",
+"CHOLERA|Infectious disease|A bacterial infection of the intestine, spread through contaminated water, that causes severe watery diarrhea and rapid dehydration.",
+"AMNESIA|Neurologic|Loss of memory, such as being unable to recall past events or to form new memories.",
+"PARESIS|Neurologic|Partial loss of muscle strength (weakness), rather than the complete loss of movement seen in paralysis.",
+"BANDAGE|Wound care|A strip of material used to hold a dressing in place, support an injured part, or apply pressure.",
+"SYRINGE|Equipment|A device with a barrel and plunger used to draw up and inject fluids, usually through an attached needle.",
+"SCALPEL|Equipment|A small surgical knife with a very sharp blade, used to make incisions.",
+"FORCEPS|Equipment|A tong-like instrument for grasping or holding tissue or objects. Obstetric forceps can help guide a baby's head during delivery.",
+"ASPIRIN|Pharmacology|A common drug that relieves pain, lowers fever, and reduces inflammation. Low doses help prevent clots by blocking platelets.",
+"CODEINE|Pharmacology|An opioid medication used for mild to moderate pain and sometimes to suppress coughing. It can cause constipation and drowsiness.",
+"DIGOXIN|Pharmacology|A heart medication that strengthens contractions and slows the heart rate. Check the apical pulse before giving it, since toxicity is a risk.",
+"ANTACID|Pharmacology|A medication that neutralizes stomach acid to relieve heartburn and indigestion.",
+"INHALER|Equipment|A handheld device that delivers medication as a spray or powder directly into the lungs, commonly used for asthma.",
+"PLACEBO|Pharmacology|An inactive substance or sham treatment, often used for comparison in research studies.",
+"NEWBORN|Pediatrics|A baby in the first days and weeks of life.",
+"NEONATE|Pediatrics|A newborn infant: a baby in the first 28 days of life.",
+"VOMITUS|Gastrointestinal|Material vomited from the stomach. Note its color, amount, and any blood.",
+"COLITIS|Gastrointestinal|Inflammation of the colon, which can cause abdominal pain and diarrhea, sometimes with blood.|col- (colon) + -itis (inflammation)",
+"SURGERY|Procedures|Treatment in which instruments are used to operate on the body, such as removing, repairing, or replacing tissue.",
+"SUCTION|Procedures|Removing fluids such as mucus or secretions from the airway or a body cavity using negative pressure, to keep the airway clear.",
+"CANNULA|Equipment|A thin tube inserted into the body, such as into a vein. A nasal cannula delivers oxygen through two small prongs in the nostrils.",
+"LOZENGE|Pharmacology|A small medicated tablet that dissolves slowly in the mouth, often used to soothe a sore throat.",
+"COMMODE|Equipment|A portable chair with a toilet seat and a container, used at the bedside by patients who cannot walk to the bathroom.",
+"ATROPHY|Pathology|Wasting away or shrinking of a tissue or organ, such as muscle loss from lack of use.|a- (without) + -trophy (nourishment)",
+"OTALGIA|Ear|Ear pain; an earache.|ot- (ear) + -algia (pain)",
+"ANXIETY|Mental health|A feeling of worry, nervousness, or unease. When intense or lasting, it can become an anxiety disorder.",
+"KETOSIS|Endocrine|A state in which the body burns fat for fuel and makes ketones. Very high ketones with high glucose signal diabetic ketoacidosis.",
+"ASEPSIS|Infection control|The absence of disease-causing germs. Aseptic technique keeps germs out of wounds, IV lines, and sterile fields.|a- (without) + sepsis (decay)",
+"CARRIER|Infection control|A person who carries and can spread an infectious germ without having symptoms of the disease.",
+"BOOSTER|Pharmacology|An extra dose of a vaccine given after the first series to renew or strengthen immunity.",
+"RUBELLA|Infectious disease|A usually mild viral illness with rash and fever, also called German measles. Infection early in pregnancy can cause serious birth defects.",
+"MALARIA|Infectious disease|A parasitic infection spread by mosquito bites that causes cycles of high fever, chills, and sweating.",
+"TYPHOID|Infectious disease|A serious bacterial infection spread through contaminated food or water, causing high fever, weakness, and abdominal pain.",
+"SARCOMA|Oncology|A cancer that starts in connective tissues such as bone, muscle, fat, or cartilage.|sarc- (flesh) + -oma (tumor)",
+"HOSPICE|Palliative care|Care that focuses on comfort and quality of life for people near the end of life, rather than on cure.",
+"AUTOPSY|Procedures|An examination of a body after death to find the cause of death or to study disease.",
+"RELAPSE|Assessment|The return of a disease or its symptoms after a period of improvement.",
+"CONSENT|Professional practice|A patient's agreement to a treatment or procedure. Informed consent means the patient first understands the risks, benefits, and alternatives.",
+"CRACKLE|Respiratory|A brief popping or crackling lung sound, usually heard on inspiration, often linked to fluid in the small airways.",
+"CHOKING|Emergency|Blockage of the airway by food or an object, which keeps air from reaching the lungs. A choking person often grabs at the throat.",
+"ROSACEA|Integumentary|A long-term skin condition that causes facial redness, visible small blood vessels, and sometimes pimple-like bumps.",
+"BULIMIA|Mental health|An eating disorder with episodes of binge eating followed by actions such as self-induced vomiting to prevent weight gain.",
+"WEANING|Procedures|Gradually reducing something a patient depends on, such as a baby's breast milk or a patient's ventilator support.",
+"LITHIUM|Pharmacology|A mood-stabilizing drug used for bipolar disorder. Its safe range is narrow, so blood levels are checked regularly.",
+"NITRATE|Pharmacology|A drug class, including nitroglycerin, that widens blood vessels to relieve angina. It can cause headache and low blood pressure.",
+"EXUDATE|Wound care|Fluid, often with cells and protein, that leaks out of tissues or a wound, usually because of inflammation.",
+"BRUXISM|Dental|Grinding or clenching of the teeth, often during sleep.",
+"CERUMEN|Ear|Earwax: a waxy substance made in the ear canal that traps dust and protects the ear. Buildup can block hearing.",
+"DROPLET|Infection control|A small drop of moisture released when a person coughs, sneezes, or talks. Droplet precautions guard against germs spread this way.",
+"REGIMEN|Pharmacology|A planned schedule of treatment, such as which medications to take, how much, and when.",
+"CULTURE|Laboratory|A lab test that grows germs from a sample, such as blood or urine, to identify an infection and guide antibiotic choice.",
+"GRAVIDA|Obstetrics|A pregnant woman. Also used to count how many times a woman has been pregnant, whatever the outcome.",
+"ROSEOLA|Pediatrics|A common viral illness of young children with several days of high fever, followed by a rash once the fever breaks.",
+"PINWORM|Pediatrics|A small intestinal worm, common in children, that causes itching around the anus, especially at night.",
+"LEPROSY|Infectious disease|A slow-growing bacterial infection that damages the skin and nerves. It is curable with antibiotics.",
+"URGENCY|Renal|A sudden, strong need to urinate that is hard to delay.",
+"TRAPEZE|Equipment|A triangular bar hung over a hospital bed that a patient can grip to help lift and reposition themselves.",
+"BEDSORE|Wound care|Damage to skin and underlying tissue from prolonged pressure, often over bony areas. Also called a pressure injury or pressure ulcer.",
+"PACKING|Wound care|Gauze or other material placed into a deep wound or cavity to absorb drainage and help it heal from the inside out.",
+"ANTHRAX|Infectious disease|A serious bacterial infection, usually caught from infected animals or animal products, that can affect the skin, lungs, or gut.",
+"TODDLER|Pediatrics|A young child, usually between about one and three years old, who is learning to walk and talk.",
+"PESSARY|Gynecology|A removable device placed in the vagina to support pelvic organs that have dropped out of position (prolapse).",
+"TRISMUS|Neurologic|Spasm of the jaw muscles that makes it hard to open the mouth, also called lockjaw. It is a classic sign of tetanus.",
+"FLUTTER|Cardiovascular|Short for atrial flutter: a fast, regular abnormal rhythm in the upper chambers of the heart.",
+"CHANCRE|Infectious disease|A painless, firm sore that is the first sign of syphilis, appearing where the bacteria entered the body.",
+"BIOFILM|Wound care|A slimy layer of bacteria stuck to a surface, such as a wound bed or catheter, that resists antibiotics and slows healing.",
+"CATARACT|Eye|Clouding of the lens of the eye, which blurs vision.",
+"GLAUCOMA|Eye|A group of eye diseases that damage the optic nerve, often linked to high pressure inside the eye.",
+"DIURESIS|Renal|Increased production of urine.",
+"DELIRIUM|Neurologic|A sudden, fluctuating disturbance in attention and thinking, often caused by illness, infection, or medications.",
+"CYANOSIS|Assessment|A bluish color of the skin or lips caused by low oxygen in the blood.|cyan- (blue) + -osis (condition)",
+"JAUNDICE|Gastrointestinal|Yellowing of the skin and the whites of the eyes caused by too much bilirubin in the blood.",
+"DIABETES|Endocrine|Short for diabetes mellitus, a group of diseases with high blood glucose from too little insulin or a poor response to insulin.",
+"DEMENTIA|Neurologic|A gradual, lasting decline in memory and thinking that interferes with daily life.",
+"CATHETER|Procedures|A thin, flexible tube inserted into the body to drain or deliver fluid, such as a urinary catheter.",
+"HEMATOMA|Hematology|A collection of blood outside the blood vessels, usually clotted, such as a deep bruise.|hemat- (blood) + -oma (mass)",
+"THROMBUS|Hematology|A blood clot that forms inside a blood vessel and stays attached where it formed.",
+"FRACTURE|Musculoskeletal|A broken bone.",
+"DIALYSIS|Renal|A treatment that filters wastes and extra fluid from the blood when the kidneys cannot.",
+"INFUSION|Pharmacology|Giving fluid or medication slowly into a vein over a period of time.",
+"PRURITUS|Integumentary|Itching of the skin, which can come from dry skin, allergy, liver disease, or other causes.",
+"DIARRHEA|Gastrointestinal|Frequent loose or watery stools. Severe or prolonged diarrhea can cause dehydration.|dia- (through) + -rrhea (flow)",
+"INSOMNIA|Sleep|Trouble falling asleep or staying asleep.|in- (not) + somn (sleep) + -ia (condition)",
+"SCIATICA|Musculoskeletal|Pain that travels from the lower back through the buttock and down the leg along the sciatic nerve, often from a compressed nerve root.",
+"ERYTHEMA|Integumentary|Redness of the skin caused by increased blood flow, as with inflammation, infection, or sunburn.",
+"ABRASION|Wound care|A scrape: a wound where the top layer of skin is rubbed or worn away.",
+"DRESSING|Wound care|A covering placed over a wound to protect it, absorb drainage, and support healing.",
+"SPECULUM|Equipment|An instrument used to hold open a body opening, such as the vagina, so the inside can be examined.",
+"OTOSCOPE|Equipment|A handheld lighted instrument used to look into the ear canal and at the eardrum.|oto- (ear) + -scope (instrument for viewing)",
+"MORPHINE|Pharmacology|A strong opioid pain medication. Watch for slowed breathing, sedation, low blood pressure, and constipation.",
+"WARFARIN|Pharmacology|An oral anticoagulant that prevents clots by blocking vitamin K dependent clotting factors. Its effect is tracked with a blood test called the INR.",
+"ATROPINE|Pharmacology|A drug that blocks the parasympathetic nervous system. It is used to speed up a slow heart rate and to dry secretions.",
+"LAXATIVE|Pharmacology|A medication that loosens stool or promotes bowel movements to relieve constipation.",
+"DIURETIC|Pharmacology|A medication that makes the kidneys remove more salt and water, increasing urine output. Used for high blood pressure and fluid overload.",
+"SEDATIVE|Pharmacology|A drug that calms a person and reduces anxiety or agitation, often causing drowsiness.",
+"OVERDOSE|Pharmacology|Taking more of a drug than the body can safely handle, causing harmful or life-threatening effects.",
+"ANTIDOTE|Pharmacology|A substance that counteracts a poison or reverses a drug's effects, such as naloxone for an opioid overdose.",
+"NALOXONE|Pharmacology|A medication that quickly reverses an opioid overdose and restores breathing. It can be given by injection or nasal spray.",
+"EPIDURAL|Obstetrics|Pain relief given through a thin catheter placed in the space just outside the covering of the spinal cord, commonly used during labor.",
+"CESAREAN|Obstetrics|Delivery of a baby through a surgical cut in the abdomen and uterus, often called a C-section.",
+"MECONIUM|Pediatrics|A newborn's first stool: thick, sticky, and dark green to black. Meconium in the amniotic fluid can signal fetal distress.",
+"MASTITIS|Obstetrics|Inflammation of breast tissue, often from infection during breastfeeding, causing pain, redness, warmth, and fever.|mast- (breast) + -itis (inflammation)",
+"FONTANEL|Pediatrics|A soft spot on a baby's skull where the bones have not yet joined. A bulging or sunken fontanel can signal a problem.",
+"CYSTITIS|Renal|Inflammation of the bladder, usually from a urinary tract infection, causing painful, frequent urination.|cyst- (bladder) + -itis (inflammation)",
+"ENURESIS|Renal|Involuntary urination, especially bedwetting at night in children old enough to have bladder control.",
+"EMBOLISM|Cardiovascular|Blockage of a blood vessel by a clot, air bubble, fat, or other material carried in the bloodstream, as in a pulmonary embolism.",
+"GANGRENE|Pathology|Death of body tissue from lost blood supply or severe infection. The tissue may turn dark and needs urgent care.",
+"NECROSIS|Pathology|Death of cells or tissue from injury, infection, or lack of blood supply.|necr- (death) + -osis (condition)",
+"IMPETIGO|Integumentary|A contagious bacterial skin infection, common in children, that forms sores with honey-colored crusts.",
+"SHINGLES|Infectious disease|A painful blistering rash, usually in a band on one side of the body, caused by reactivation of the chickenpox virus.",
+"RINGWORM|Integumentary|A fungal skin infection, not a worm, that forms a red, itchy, ring-shaped patch.",
+"DRAINAGE|Wound care|Fluid that flows out of a wound or body cavity, or the process of removing it, such as through a drain tube.",
+"INCISION|Procedures|A cut made through skin or tissue during surgery.",
+"OXIMETER|Equipment|A device, usually clipped on a finger, that uses light to measure how saturated the blood is with oxygen.",
+"TRACTION|Musculoskeletal|A steady pulling force applied to a body part with weights or devices to align bones or relieve muscle spasm.",
+"KYPHOSIS|Musculoskeletal|An exaggerated outward curve of the upper back, giving a hunched posture.|kyph- (hump) + -osis (condition)",
+"BURSITIS|Musculoskeletal|Inflammation of a bursa, a small fluid-filled sac that cushions a joint, causing pain and swelling.|burs- (bursa) + -itis (inflammation)",
+"TINNITUS|Ear|Ringing, buzzing, or other noise in the ears that has no outside source.",
+"RHINITIS|Respiratory|Inflammation of the lining of the nose, causing a runny or stuffy nose and sneezing, often from allergy or a cold.|rhin- (nose) + -itis (inflammation)",
+"LETHARGY|Neurologic|Abnormal drowsiness and sluggishness. A lethargic patient can be roused but drifts back to sleep easily.",
+"DELUSION|Mental health|A firmly held false belief that does not change even with clear evidence against it.",
+"PARANOIA|Mental health|Unfounded suspicion or belief that others are trying to harm, cheat, or deceive you.",
+"EPILEPSY|Neurologic|A brain disorder marked by repeated, unprovoked seizures.",
+"POLYURIA|Endocrine|Producing an abnormally large volume of urine, a classic sign of uncontrolled diabetes.|poly- (much) + -uria (urine)",
+"OUTBREAK|Infection control|A sudden rise in cases of a disease in a particular place or group, above what is normally expected.",
+"SYPHILIS|Infectious disease|A sexually transmitted bacterial infection that progresses in stages, starting with a painless sore. It is treated with penicillin.",
+"LEUKEMIA|Oncology|A cancer of the blood-forming cells in the bone marrow that produces large numbers of abnormal white blood cells.|leuk- (white) + -emia (blood condition)",
+"LYMPHOMA|Oncology|A cancer of lymphocytes that often starts in the lymph nodes, which may become painlessly swollen.",
+"NEOPLASM|Oncology|A new, abnormal growth of tissue, also called a tumor. It can be benign or malignant.|neo- (new) + -plasm (formation)",
+"CLUBBING|Assessment|Rounded enlargement of the fingertips with loss of the normal nail angle, often a sign of long-term low oxygen.",
+"WHIPLASH|Musculoskeletal|A neck injury caused by a sudden back-and-forth jerk of the head, as in a rear-end car crash.",
+"DROWNING|Emergency|Breathing impairment from being submerged in water or another liquid. It can be fatal or cause lasting brain injury.",
+"ALOPECIA|Integumentary|Hair loss, partial or complete, from the scalp or body.",
+"DILATION|Obstetrics|Opening of the cervix during labor, measured in centimeters from closed to fully dilated at 10.",
+"CROWNING|Obstetrics|The point in labor when the top of the baby's head becomes visible at the vaginal opening and stays visible between contractions.",
+"MARASMUS|Nutrition|Severe malnutrition from too little overall food energy and protein, causing extreme wasting of fat and muscle.",
+"CACHEXIA|Nutrition|Severe weight loss and muscle wasting caused by chronic illness, such as cancer or heart failure.",
+"ANOREXIA|Nutrition|Loss of appetite. Anorexia nervosa is an eating disorder involving extreme food restriction and an intense fear of weight gain.|an- (without) + -orexia (appetite)",
+"DEXTROSE|Pharmacology|A form of glucose (sugar) given in IV fluids or by mouth to supply energy and treat low blood sugar.",
+"DIAZEPAM|Pharmacology|A benzodiazepine used to treat anxiety, muscle spasms, alcohol withdrawal, and seizures. It causes sedation.",
+"FENTANYL|Pharmacology|A very potent synthetic opioid used for severe pain and anesthesia. Small amounts can dangerously slow breathing.",
+"SEDATION|Procedures|Using medication to calm a patient or make them sleepy, from light relaxation to deep sleep, often for procedures.",
+"ASYSTOLE|Cardiovascular|Complete absence of electrical activity in the heart, seen as a flat line on the monitor. It is a form of cardiac arrest.|a- (without) + systole (contraction)",
+"EFFUSION|Pathology|Abnormal fluid buildup in a body space, such as around the lungs (pleural effusion) or in a joint.",
+"PROLAPSE|Pathology|Slipping of an organ out of its normal position, such as the uterus or rectum dropping downward.",
+"ENDEMIC|Epidemiology|Describes a disease that is regularly present in a certain population or region.",
+"ETIOLOGY|Pathology|The cause or origin of a disease."
+],
+"advanced": [
+"AURA|Neurology|A warning sensation, such as flashing lights or an unusual smell, that comes before a migraine or a seizure.",
+"PICA|Psychiatry|Persistent eating of non-food substances, such as ice, clay, or dirt. Craving ice can be a clue to iron deficiency.",
+"RALE|Pulmonology|A crackling lung sound, now usually called a crackle. It is often linked to fluid or the popping open of collapsed small airways.",
+"GLIA|Neurology|The support cells of the nervous system. They nourish, insulate, and protect neurons.",
+"BLEB|Pulmonology|A small air-filled blister just under the pleura on the lung surface. A ruptured bleb is a common cause of spontaneous pneumothorax.",
+"BUBO|Infectious disease|A swollen, painful lymph node in the groin or armpit. Buboes are classic in plague and are also seen with some sexually transmitted infections.",
+"UVEA|Ophthalmology|The middle, blood-rich layer of the eye, made up of the iris, ciliary body, and choroid. Inflammation of it is called uveitis.",
+"KURU|Neurology|A fatal prion disease of the brain once seen in Papua New Guinea, spread through funeral rituals that involved eating the dead.",
+"GENU|Orthopedics|Latin for knee, used in terms like genu valgum (knock-knees) and genu varum (bowlegs).",
+"YAWS|Infectious disease|A chronic tropical infection of the skin, bones, and joints caused by a relative of the syphilis bacterium. It spreads by skin contact, not sex.",
+"BAND|Hematology|An immature neutrophil with a curved, unsegmented nucleus. A rise in bands, called a left shift, suggests an acute bacterial infection.",
+"UMBO|Otolaryngology|The central point of the eardrum where the tip of the malleus attaches. It is a key landmark seen on otoscopy.",
+"FALX|Neurology|A sickle-shaped fold of dura mater. The falx cerebri dips down between the two cerebral hemispheres.",
+"ILEUS|Gastroenterology|A loss of the normal movement of the intestines without a physical blockage, common after abdominal surgery.",
+"BULLA|Dermatology|A large, fluid-filled blister. Smaller fluid-filled blisters are called vesicles.",
+"ICTUS|Neurology|A sudden attack or event, such as a seizure or a stroke.",
+"NEVUS|Dermatology|A mole or birthmark, a benign growth of pigment cells or other skin cells.",
+"MYOMA|Gynecology|A benign tumor made of muscle tissue. A uterine myoma is commonly called a fibroid.|my- (muscle) + -oma (tumor)",
+"ATOPY|Immunology|An inherited tendency to develop allergic conditions such as eczema, hay fever, and asthma.",
+"HILUM|Anatomy|The indented area of an organ, such as the lung or kidney, where vessels, nerves, and ducts enter and leave.",
+"FOVEA|Ophthalmology|A small pit in the center of the retina, packed with cones, that gives the sharpest vision.",
+"GUMMA|Infectious disease|A soft, destructive granuloma that can develop in late (tertiary) syphilis.",
+"CHYLE|Gastroenterology|Milky lymph from the intestines that carries absorbed fats.",
+"PRION|Neurology|A misfolded protein that can make normal proteins misfold too. Prions cause rare, fatal brain diseases such as mad cow disease.",
+"GRADE|Oncology|A measure of how abnormal cancer cells look under the microscope. Higher-grade tumors usually grow and spread faster.",
+"HEAVE|Cardiology|A sustained outward lift of the chest wall felt with the palm over the heart. It suggests an enlarged or overworked ventricle.",
+"CAPUT|Assessment|Latin for head. Caput succedaneum is scalp swelling in a newborn, and caput medusae is swollen veins around the navel in portal hypertension.",
+"NADIR|Oncology|The lowest point of a value over time, such as the lowest blood count after chemotherapy, when infection risk is highest.",
+"LYSIS|Pathology|The breaking apart or destruction of cells. Rapid lysis of cancer cells during treatment can cause tumor lysis syndrome.",
+"ICTAL|Neurology|Relating to or happening during a seizure. The period just after a seizure is called postictal.",
+"FUGUE|Psychiatry|A dissociative state in which a person suddenly travels away from home and cannot recall their identity or past.",
+"TABES|Neurology|A wasting away. Tabes dorsalis is damage to the spinal cord's back columns in late syphilis, causing poor position sense and an unsteady gait.",
+"HYPHA|Microbiology|A long, branching thread that makes up the body of a fungus. Hyphae seen in a skin scraping under the microscope confirm a fungal infection.",
+"ACRAL|Dermatology|Relating to the hands and feet. Acral lentiginous melanoma appears on the palms, soles, or under the nails.",
+"SCALE|Dermatology|Flakes of dead outer skin cells that build up on the skin surface, as in psoriasis.",
+"TORUS|Orthopedics|A rounded bulge. A torus fracture is a buckle fracture in a child's bone, and a torus palatinus is a harmless bony bump on the roof of the mouth.",
+"LIVOR|Pathology|Purplish discoloration of the lowest parts of the body after death as blood settles by gravity. It is also called livor mortis.",
+"VARIX|Gastroenterology|An abnormally widened, twisted vein. Esophageal varices from portal hypertension can bleed heavily. The plural is varices.",
+"FETOR|Assessment|An unpleasant odor, especially of the breath. Fetor hepaticus is a musty, sweet breath odor seen in liver failure.",
+"VARUS|Orthopedics|A deformity in which the lower part of a limb angles toward the midline. Genu varum is bowlegs.",
+"TONIC|Neurology|Describes sustained muscle contraction. The tonic phase of a seizure is when the body stiffens.",
+"TITER|Laboratory|A measure of how much antibody is in the blood, given as the highest dilution that still tests positive. Titers are used to check immunity.",
+"ASSAY|Laboratory|A lab test that measures whether a substance is present and how much, such as a drug, hormone, or protein.",
+"BLAST|Hematology|An immature precursor blood cell. Many blasts in the blood or bone marrow suggest acute leukemia.",
+"ANION|Acid-base balance|A negatively charged ion, such as chloride or bicarbonate. The anion gap helps sort out causes of metabolic acidosis.",
+"PINTA|Infectious disease|A tropical skin infection caused by a relative of the syphilis bacterium. It causes patches of skin color change and does not spread sexually.",
+"FLUKE|Infectious disease|A parasitic flatworm (trematode) that can infect the liver, lungs, intestines, or blood vessels. Schistosomes are blood flukes.",
+"AMEBA|Infectious disease|A single-celled organism that moves by pushing out parts of its body. Some amebas cause amebic dysentery and liver abscess.",
+"MUCIN|Pathology|The main protein in mucus that gives it a slimy, gel-like quality. Some tumors make large amounts of mucin.",
+"RUBOR|Assessment|Redness, one of the classic signs of inflammation. Dependent rubor is a red foot when hanging down, a sign of poor arterial flow.",
+"CALOR|Assessment|Heat, one of the classic signs of inflammation, caused by increased blood flow to the area.",
+"DOLOR|Assessment|Pain, one of the classic signs of inflammation.",
+"ARCUS|Ophthalmology|A gray or white ring at the edge of the cornea from fat deposits. It is common in older adults but in young people can signal high cholesterol.",
+"MALAR|Dermatology|Relating to the cheek or cheekbone. A malar (butterfly) rash across the cheeks and nose is a classic sign of lupus.",
+"UNCUS|Neurology|A hook-shaped part of the inner temporal lobe. In uncal herniation it presses on the third cranial nerve, causing a dilated pupil.",
+"LARVA|Infectious disease|The immature form of an insect or worm. In cutaneous larva migrans, hookworm larvae crawl under the skin, leaving an itchy, winding track.",
+"DRIFT|Neurology|A downward, inward sliding of an outstretched arm when the eyes are closed (pronator drift). It signals subtle weakness from an upper motor neuron lesion.",
+"SPRUE|Gastroenterology|A small intestine disease that causes malabsorption, diarrhea, and weight loss. Celiac sprue is triggered by gluten.",
+"ERGOT|Pharmacology|A fungus that grows on rye. Ergot drugs narrow blood vessels and are used for migraine and for bleeding after childbirth.",
+"LYTIC|Radiology|Describes something that destroys tissue. A lytic bone lesion looks like a punched-out dark spot on X-ray, as in multiple myeloma.",
+"SICCA|Rheumatology|Dryness of the eyes and mouth, the main symptom pattern of Sjogren syndrome.",
+"FOCAL|Neurology|Limited to one area. A focal deficit, such as weakness of one arm, points to a lesion in a specific part of the nervous system.",
+"BIFID|Anatomy|Split into two parts. Examples include a bifid uvula and spina bifida, where the back of the spine fails to close.",
+"VAGAL|Cardiology|Relating to the vagus nerve. Vagal maneuvers, such as bearing down, slow the heart and can stop some fast rhythms.",
+"NIDUS|Pathology|The central point where something starts, such as the core of a kidney stone or the focus where an infection begins.",
+"MELENA|Gastroenterology|Black, tarry stool caused by digested blood, usually from bleeding in the upper GI tract.",
+"TOPHUS|Rheumatology|A deposit of uric acid crystals under the skin or in or near a joint, seen in long-standing gout.",
+"CLONUS|Neurology|Rhythmic, involuntary muscle contractions set off by a sudden stretch. It points to an upper motor neuron problem.",
+"CHOREA|Neurology|Brief, irregular, dancelike movements that flow from one body part to another.",
+"PTOSIS|Ophthalmology|Drooping of the upper eyelid.",
+"MIOSIS|Ophthalmology|Constriction (narrowing) of the pupil. Opioids are a common cause.",
+"ANURIA|Nephrology|Little or no urine output, often defined as less than 50 to 100 mL in 24 hours.|an- (without) + -uria (urine)",
+"UREMIA|Nephrology|A buildup of urea and other wastes in the blood from kidney failure, causing symptoms throughout the body.|ur- (urine) + -emia (blood condition)",
+"KELOID|Dermatology|A raised scar that grows beyond the edges of the original wound.",
+"MACULE|Dermatology|A small, flat, discolored spot on the skin, usually under about 1 cm across.",
+"PAPULE|Dermatology|A small, raised, solid bump on the skin, usually under about 1 cm across.",
+"GLIOMA|Oncology|A tumor that arises from glial cells in the brain or spinal cord.|gli- (glue, glial cells) + -oma (tumor)",
+"LIPOMA|Oncology|A soft, benign tumor made of fat cells.|lip- (fat) + -oma (tumor)",
+"DRUSEN|Ophthalmology|Yellow deposits under the retina. Large or numerous drusen are a sign of age-related macular degeneration.",
+"STRIAE|Dermatology|Stretch marks, linear streaks in the skin. Wide purple striae on the abdomen can be a sign of Cushing syndrome.",
+"ADNEXA|Gynecology|The structures next to an organ. The uterine adnexa are the ovaries, fallopian tubes, and their ligaments.",
+"APHTHA|Dentistry|A small, painful, shallow ulcer inside the mouth, also called a canker sore. The plural is aphthae.",
+"KERION|Dermatology|A boggy, swollen, pus-filled patch on the scalp caused by a strong immune reaction to a fungal scalp infection.",
+"BURROW|Dermatology|A thin, wavy, grayish line in the skin made by a tunneling scabies mite, often on the finger webs and wrists.",
+"COMEDO|Dermatology|A clogged hair follicle, the basic lesion of acne. Open comedones are blackheads and closed ones are whiteheads.",
+"LICHEN|Dermatology|A word used in skin disease names for firm, flat-topped bumps. Lichen planus causes itchy, purple, flat-topped papules.",
+"LIVEDO|Dermatology|A lacy, net-like purplish mottling of the skin from changes in blood flow through small vessels, as in livedo reticularis.",
+"QUINSY|Otolaryngology|An older name for a peritonsillar abscess, a pocket of pus beside a tonsil that causes severe sore throat and a muffled voice.",
+"RANULA|Otolaryngology|A mucus-filled cyst on the floor of the mouth under the tongue, caused by a blocked or damaged sublingual salivary gland.",
+"BEZOAR|Gastroenterology|A mass of swallowed material that cannot be digested, such as hair or plant fiber, trapped in the stomach or intestine.",
+"MYXOMA|Cardiology|A benign tumor with a soft, jelly-like texture. It is the most common primary heart tumor in adults, usually in the left atrium.|myx- (mucus) + -oma (tumor)",
+"STROMA|Pathology|The supporting connective tissue framework of an organ or tumor, as opposed to its working cells.",
+"ATYPIA|Pathology|Cells that look abnormal under the microscope. Atypia can be a precancerous change that needs follow-up.",
+"PYURIA|Nephrology|White blood cells (pus) in the urine, usually a sign of a urinary tract infection.|py- (pus) + -uria (urine)",
+"INTIMA|Cardiology|The innermost layer of a blood vessel wall. Atherosclerotic plaque builds up in the intima.",
+"ECTOPY|Cardiology|Heartbeats that start somewhere other than the normal pacemaker, such as premature atrial or ventricular contractions.",
+"GALLOP|Cardiology|A heart rhythm with an extra third or fourth heart sound that sounds like a galloping horse. A third heart sound can signal heart failure.",
+"THRILL|Cardiology|A buzzing vibration felt with the hand over the heart or a vessel, caused by turbulent blood flow. A murmur with a thrill is at least grade 4.",
+"GLOBUS|Otolaryngology|A persistent feeling of a lump in the throat when no lump is present and swallowing is normal.",
+"MACULA|Ophthalmology|The central area of the retina that gives sharp, detailed central vision. The fovea sits at its center.",
+"IRITIS|Ophthalmology|Inflammation of the iris, causing eye pain, redness around the cornea, and light sensitivity. It is a form of anterior uveitis.|ir- (iris) + -itis (inflammation)",
+"PHORIA|Ophthalmology|A hidden tendency of the eyes to drift out of line, kept in check when both eyes are open and revealed when one eye is covered.",
+"TROPIA|Ophthalmology|A misalignment of the eyes that is present even when both eyes are open, a visible form of strabismus.",
+"SYRINX|Neurology|A fluid-filled cavity inside the spinal cord. It can cause a cape-like loss of pain and temperature sense across the shoulders.",
+"LACUNE|Neurology|A small, deep brain infarct from blockage of a tiny penetrating artery, often linked to high blood pressure.",
+"ATONIC|Neurology|Lacking muscle tone. An atonic seizure causes a sudden loss of tone, so the person may drop to the ground.",
+"CLONIC|Neurology|Describes repeated, rhythmic jerking. The clonic phase of a seizure follows the stiff tonic phase.",
+"ALEXIA|Neurology|Loss of the ability to read in someone who could read before, usually from brain damage such as a stroke.",
+"ANOMIA|Neurology|Difficulty naming objects or finding the right word. It occurs in almost every type of aphasia.",
+"ABULIA|Neurology|A lack of will, drive, or initiative to act or speak, often from damage to the frontal lobes.",
+"MUTISM|Psychiatry|An inability or unwillingness to speak. In selective mutism, a child speaks at home but not in certain settings like school.",
+"ALOGIA|Psychiatry|Poverty of speech, with brief, empty replies. It is a negative symptom of schizophrenia.",
+"AFFECT|Psychiatry|The outward expression of emotion as seen by the examiner, described with words such as flat, blunted, or labile.",
+"GIBBUS|Orthopedics|A sharp, angular hump of the spine caused by collapsed vertebrae, classically from spinal tuberculosis.",
+"PANNUS|Rheumatology|A layer of inflamed tissue that grows over a joint surface. In rheumatoid arthritis, pannus erodes cartilage and bone.",
+"SEROMA|Surgery|A pocket of clear, watery fluid that collects under the skin or in a wound, most often after surgery.",
+"MIOTIC|Pharmacology|A drug that makes the pupil constrict, such as pilocarpine, which is used to treat some types of glaucoma.",
+"LIGAND|Pharmacology|A molecule, such as a hormone or drug, that binds to a specific receptor to trigger or block a response.",
+"KINASE|Pharmacology|An enzyme that adds a phosphate group to another molecule. Kinase inhibitors are an important group of cancer drugs.",
+"UREASE|Microbiology|An enzyme that breaks urea into ammonia and carbon dioxide. The stomach bacterium Helicobacter pylori makes it, which is the basis of the urea breath test.",
+"HAPTEN|Immunology|A small molecule that can trigger an immune response only after it attaches to a larger carrier protein. Penicillin can act as a hapten.",
+"CAPSID|Microbiology|The protein shell that surrounds and protects a virus's genetic material.",
+"VIRION|Microbiology|A complete, infectious virus particle outside of a host cell.",
+"COCCUS|Microbiology|A round or spherical bacterium. Staphylococci and streptococci are cocci.",
+"ANERGY|Immunology|A lack of the expected immune response to an antigen, such as a false negative skin test for tuberculosis in someone with weak immunity.",
+"SCOLEX|Infectious disease|The head of a tapeworm, with suckers or hooks it uses to attach to the intestinal wall.",
+"VALGUS|Orthopedics|A deformity in which the lower part of a limb angles away from the midline. Genu valgum is knock-knees and hallux valgus is a bunion.",
+"TANGLE|Neurology|A twisted bundle of tau protein inside a neuron, called a neurofibrillary tangle. Tangles are a hallmark of Alzheimer disease.",
+"CHIASM|Neurology|The X-shaped crossing of the optic nerves. A pituitary tumor pressing on it causes loss of the outer halves of both visual fields.",
+"TYPHUS|Infectious disease|A group of rickettsial infections spread by lice, fleas, or mites, causing high fever, headache, and rash.",
+"ZOSTER|Infectious disease|Shingles, a painful blistering rash in one dermatome caused by reactivation of the chickenpox virus in a nerve.",
+"SHOTTY|Assessment|Describes small, firm lymph nodes that feel like buckshot under the skin. Shotty nodes are usually benign.",
+"MATTED|Assessment|Describes lymph nodes stuck together in a clump. Matted nodes raise concern for cancer or tuberculosis.",
+"EPULIS|Dentistry|A benign lump growing on the gum.",
+"VERMIS|Neurology|The narrow middle part of the cerebellum. Damage to the vermis causes an unsteady trunk and wide-based gait.",
+"EMBOLUS|Hematology|A mass, such as a blood clot, fat, or air, that travels through the bloodstream and can block a vessel.",
+"INFARCT|Pathology|An area of tissue that has died because its blood supply was cut off.",
+"RHONCHI|Pulmonology|Low-pitched, snoring or rattling lung sounds from secretions in the larger airways. They may clear with coughing.",
+"ASCITES|Gastroenterology|An abnormal buildup of fluid in the peritoneal (abdominal) cavity, often from liver cirrhosis.",
+"ICTERUS|Gastroenterology|Another word for jaundice: yellowing of the skin, sclera, and mucous membranes from high bilirubin.",
+"APHASIA|Neurology|Loss of the ability to produce or understand language, usually from brain damage such as a stroke.|a- (without) + phas (speech) + -ia (condition)",
+"PURPURA|Hematology|Purple spots on the skin caused by bleeding under the skin. They do not blanch (fade) when pressed.",
+"EMPYEMA|Pulmonology|A collection of pus in a body cavity, most often the pleural space around the lung.|em- (in) + py (pus) + -ema (condition)",
+"ADENOMA|Oncology|A benign tumor that forms from glandular tissue.|aden- (gland) + -oma (tumor)",
+"ANOSMIA|Neurology|Loss of the sense of smell.|an- (without) + osm (smell) + -ia (condition)",
+"NEUROMA|Neurology|A benign growth or thickening of nerve tissue.|neur- (nerve) + -oma (tumor, mass)",
+"MYALGIA|Musculoskeletal|Muscle pain.|my- (muscle) + -algia (pain)",
+"DYSURIA|Nephrology|Painful or difficult urination.|dys- (painful, difficult) + -uria (urine)",
+"SCOTOMA|Ophthalmology|A blind or partially blind spot in the field of vision.",
+"ECTOPIC|Obstetrics|Out of its normal place. An ectopic pregnancy implants outside the uterine cavity, most often in a fallopian tube.|ec- (out of) + top (place) + -ic (pertaining to)",
+"AGNOSIA|Neurology|Inability to recognize objects, faces, or sounds even though the senses themselves work normally. It points to damage in association areas of the cortex.|a- (without) + gnos (knowledge) + -ia (condition)",
+"APRAXIA|Neurology|Inability to carry out learned, purposeful movements, such as using a comb, despite normal strength and understanding.|a- (without) + prax (action) + -ia (condition)",
+"GLIOSIS|Neurology|Growth of glial cells in response to injury of the brain or spinal cord, forming a glial scar.",
+"MYOTOME|Neurology|The group of muscles supplied by a single spinal nerve root. Testing myotomes helps localize a nerve root injury.",
+"AGEUSIA|Neurology|Loss of the sense of taste.|a- (without) + geus (taste) + -ia (condition)",
+"TRIPTAN|Pharmacology|A class of migraine drugs that act on serotonin receptors to narrow dilated head blood vessels and block pain signals.",
+"HYPHEMA|Ophthalmology|Blood collected in the anterior chamber of the eye, in front of the iris, usually after trauma.",
+"UVEITIS|Ophthalmology|Inflammation of the uvea, the middle layer of the eye that includes the iris. It can cause pain, redness, and light sensitivity.|uve (uvea) + -itis (inflammation)",
+"APHAKIA|Ophthalmology|Absence of the lens of the eye, from surgery, injury, or a birth defect. Vision is badly blurred without correction.|a- (without) + phak (lens) + -ia (condition)",
+"PUSTULE|Dermatology|A small raised skin lesion filled with pus, as in acne or folliculitis.",
+"MELASMA|Dermatology|Patchy brown pigmentation on the face, often triggered by pregnancy, hormones, and sun exposure.",
+"LENTIGO|Dermatology|A flat, well-defined brown spot on the skin, often from sun exposure. Solar lentigines are sometimes called age spots.",
+"XEROSIS|Dermatology|Abnormally dry, rough, often scaly skin. It is common in older adults and in winter.|xer- (dry) + -osis (condition)",
+"VERRUCA|Dermatology|A wart: a benign skin growth caused by the human papillomavirus.",
+"EROSION|Dermatology|A shallow loss of the top layer of skin (epidermis) that usually heals without a scar, unlike a deeper ulcer.",
+"WHITLOW|Dermatology|A painful infection of the fingertip. Herpetic whitlow is caused by herpes simplex virus.",
+"OSTEOMA|Oncology|A benign tumor made of bone tissue, often on the skull.|oste- (bone) + -oma (tumor)",
+"MYELOMA|Oncology|A cancer of plasma cells in the bone marrow. It can cause bone pain, fractures, anemia, and kidney damage.|myel- (marrow) + -oma (tumor)",
+"FIBROMA|Oncology|A benign tumor made mostly of fibrous connective tissue.|fibr- (fiber) + -oma (tumor)",
+"THYMOMA|Oncology|A tumor that arises from the epithelial cells of the thymus. It is linked to myasthenia gravis.|thym- (thymus) + -oma (tumor)",
+"ANGIOMA|Oncology|A benign tumor made of small blood vessels or lymph vessels.|angi- (vessel) + -oma (tumor)",
+"STAGING|Oncology|The process of describing how large a cancer is and how far it has spread. Stage guides treatment and prognosis.",
+"MUTAGEN|Genetics|An agent, such as radiation or certain chemicals, that causes changes (mutations) in DNA.",
+"TRISOMY|Genetics|Having three copies of a chromosome instead of the normal two. Trisomy 21 causes Down syndrome.",
+"PLASMID|Microbiology|A small circle of DNA in bacteria, separate from the main chromosome. Plasmids can spread antibiotic resistance genes between bacteria.",
+"AMYLOID|Pathology|An abnormal, misfolded protein that builds up in tissues and organs and disrupts their function.",
+"ECTASIA|Pathology|Dilation or widening of a tubular structure, such as a duct or blood vessel.",
+"APLASIA|Pathology|Failure of a tissue or organ to develop or to regenerate, as when the bone marrow stops making blood cells.|a- (without) + plas (formation) + -ia (condition)",
+"ATRESIA|Pathology|Absence or closure of a normal body opening or passage, present from birth. Biliary atresia and esophageal atresia are examples.",
+"SEQUELA|Pathology|A condition that results from an earlier disease or injury, such as scarring after a burn.",
+"HYDROPS|Pathology|Abnormal buildup of fluid in body tissues and cavities. Hydrops fetalis is severe fluid accumulation in a fetus.",
+"TORSION|Pathology|Twisting of an organ on its own blood supply, such as testicular or ovarian torsion. It is a surgical emergency.",
+"UROLITH|Nephrology|A stone anywhere in the urinary tract.|uro- (urine) + -lith (stone)",
+"LIPEMIA|Hematology|An excess of fats (lipids) in the blood, which can make a blood sample look milky.|lip- (fat) + -emia (blood condition)",
+"PLASMIN|Hematology|An enzyme that breaks down fibrin, dissolving blood clots. Clot-busting drugs work by converting its inactive form, plasminogen, into plasmin.",
+"ISOZYME|Laboratory|One of several forms of an enzyme that do the same job but differ in structure. Some, like CK-MB, point to damage in a specific organ.",
+"ILEITIS|Gastroenterology|Inflammation of the ileum, the last part of the small intestine, often seen in Crohn disease.|ile (ileum) + -itis (inflammation)",
+"PYROSIS|Gastroenterology|The medical term for heartburn: a burning feeling behind the breastbone from stomach acid reflux.|pyr- (fire) + -osis (condition)",
+"APHONIA|Otolaryngology|Loss of the voice, so a person can only whisper or cannot speak aloud.|a- (without) + phon (voice) + -ia (condition)",
+"STERTOR|Pulmonology|A heavy snoring sound during breathing, caused by partial blockage of the upper airway, often in a patient with reduced consciousness.",
+"PRELOAD|Cardiology|The stretch on heart muscle at the end of filling, just before it contracts. It reflects how much blood returns to the heart.",
+"PRODRUG|Pharmacology|An inactive drug that the body converts into its active form, usually in the liver.",
+"POTENCY|Pharmacology|How much of a drug is needed to produce an effect. A more potent drug works at a lower dose.",
+"PYROGEN|Immunology|A substance that causes fever, such as a bacterial toxin or a cytokine released by immune cells.|pyr- (fire, fever) + -gen (producing)",
+"MYCOSIS|Infectious disease|Any infection caused by a fungus.|myc- (fungus) + -osis (condition)",
+"VIREMIA|Infectious disease|The presence of virus in the bloodstream.|vir- (virus) + -emia (blood condition)",
+"PYREXIA|Infectious disease|The medical term for fever, an abnormally raised body temperature.",
+"RUBEOLA|Infectious disease|Another name for measles, a highly contagious viral illness with fever, cough, and a spreading rash.",
+"VARIOLA|Infectious disease|The virus that causes smallpox, a deadly disease eradicated worldwide through vaccination.",
+"TALIPES|Musculoskeletal|A foot deformity present at birth, commonly called clubfoot, in which the foot is twisted out of position.",
+"ISCHEMIA|Cardiology|An inadequate blood supply to a tissue, which starves it of oxygen.",
+"ANEURYSM|Cardiology|An abnormal bulge in the wall of a blood vessel that can rupture.",
+"DIPLOPIA|Ophthalmology|Double vision.|dipl- (double) + -opia (vision)",
+"OLIGURIA|Nephrology|Low urine output, often defined in adults as less than 400 mL a day.|olig- (few, little) + -uria (urine)",
+"NOCTURIA|Nephrology|Waking up at night to urinate.|noct- (night) + -uria (urine)",
+"ACIDOSIS|Acid-base balance|A process that lowers blood pH by adding acid or losing base (bicarbonate).|acid- (sour, acid) + -osis (condition)",
+"PLEURISY|Pulmonology|Inflammation of the pleura, causing sharp chest pain that worsens with breathing.",
+"XANTHOMA|Dermatology|A yellowish deposit of fat-filled cells under the skin, often linked to high blood lipids.|xanth- (yellow) + -oma (mass)",
+"CREPITUS|Assessment|A crackling or grating sound or feeling, such as air trapped under the skin or bone ends rubbing together.",
+"TROPONIN|Cardiology|A protein in heart muscle. Rising blood levels are a key marker of heart muscle injury, such as a heart attack.",
+"FIBROSIS|Pathology|Thickening and scarring of tissue from excess fibrous connective tissue.|fibr- (fiber) + -osis (condition)",
+"MELANOMA|Oncology|A malignant skin cancer that arises from melanocytes, the pigment cells.|melan- (black) + -oma (tumor)",
+"DYSTONIA|Neurology|Involuntary, sustained muscle contractions that cause twisting movements or abnormal postures.|dys- (abnormal) + ton (tone) + -ia (condition)",
+"AKINESIA|Neurology|Loss or impairment of the ability to start voluntary movement, a feature of Parkinson disease.|a- (without) + kines (movement) + -ia (condition)",
+"AGRAPHIA|Neurology|Loss of the ability to write, caused by brain damage.|a- (without) + graph (writing) + -ia (condition)",
+"HYPOSMIA|Neurology|A reduced sense of smell.|hyp- (below, reduced) + osm (smell) + -ia (condition)",
+"PAROSMIA|Neurology|A distorted sense of smell, in which familiar odors smell different, often unpleasant.",
+"PENUMBRA|Neurology|The zone of brain tissue around a stroke core that has reduced blood flow but can still be saved with fast treatment.",
+"MYELITIS|Neurology|Inflammation of the spinal cord, which can cause weakness, numbness, and bladder problems below the affected level.|myel- (spinal cord) + -itis (inflammation)",
+"NEURITIS|Neurology|Inflammation of a nerve, causing pain, numbness, or loss of function. Optic neuritis affects the optic nerve.|neur- (nerve) + -itis (inflammation)",
+"MYOSITIS|Musculoskeletal|Inflammation of muscle, causing weakness and sometimes pain.|my- (muscle) + -itis (inflammation)",
+"MYOPATHY|Musculoskeletal|Any disease of muscle tissue, usually causing weakness of the muscles closest to the trunk.|my- (muscle) + -pathy (disease)",
+"NONUNION|Orthopedics|A fracture that fails to heal, so the bone ends never join.",
+"MALUNION|Orthopedics|A fracture that heals in an abnormal position, which can affect how the limb looks or works.",
+"EGOPHONY|Pulmonology|An exam finding in which a spoken \"ee\" sounds like \"ay\" through the stethoscope. It suggests consolidation, as in pneumonia.",
+"FREMITUS|Pulmonology|A vibration felt on the chest wall when a patient speaks. It increases over consolidated lung and decreases over fluid or air.",
+"HYPOPNEA|Pulmonology|Abnormally shallow breathing with reduced airflow. Episodes during sleep are counted in sleep apnea testing.|hypo- (below) + -pnea (breathing)",
+"ATHEROMA|Cardiology|A fatty, cholesterol-rich plaque in the wall of an artery. It is the basic lesion of atherosclerosis.|ather- (gruel, paste) + -oma (mass)",
+"INOTROPY|Cardiology|The force or strength of heart muscle contraction. Drugs that raise it are called positive inotropes.",
+"BIGEMINY|Cardiology|A heart rhythm in which every normal beat is followed by a premature beat, so beats come in pairs.",
+"ANASARCA|Cardiology|Severe, widespread swelling of the whole body from fluid in the tissues, seen in heart, liver, or kidney failure.",
+"AZOTEMIA|Nephrology|A buildup of nitrogen waste products, such as urea and creatinine, in the blood, usually from reduced kidney function.|azot (nitrogen) + -emia (blood condition)",
+"ACIDEMIA|Acid-base balance|An abnormally low blood pH, meaning the blood is more acidic than normal.|acid- (sour, acid) + -emia (blood condition)",
+"MANNITOL|Pharmacology|An osmotic diuretic given by vein. It pulls water out of tissues and is used to lower pressure inside the skull.",
+"AFFINITY|Pharmacology|How strongly a drug binds to its receptor. High affinity means the drug binds tightly.",
+"EFFICACY|Pharmacology|The maximum effect a drug can produce, no matter how high the dose.",
+"CHELATOR|Pharmacology|A drug that binds metal ions, such as lead or iron, so the body can remove them.",
+"RETINOID|Pharmacology|A drug related to vitamin A, used for acne and other skin conditions. Retinoids taken by mouth can cause birth defects.",
+"INCRETIN|Endocrinology|A gut hormone, such as GLP-1, released after eating that boosts insulin release. Several diabetes drugs mimic or prolong it.",
+"MYXEDEMA|Endocrinology|Severe hypothyroidism with puffy, nonpitting swelling of the skin. Myxedema coma is a life-threatening emergency.",
+"FERRITIN|Hematology|The protein that stores iron in the body. A low blood level is the most specific lab sign of iron deficiency.",
+"HEPCIDIN|Hematology|A hormone made by the liver that controls iron balance by blocking iron absorption from the gut and release from stores.",
+"PETECHIA|Hematology|A tiny, flat, red or purple spot on the skin from bleeding under the skin. Petechiae do not blanch and can signal low platelets.",
+"HEPATOMA|Oncology|A malignant tumor of liver cells, also called hepatocellular carcinoma. Cirrhosis is a major risk factor.|hepat- (liver) + -oma (tumor)",
+"ONCOGENE|Oncology|A gene that, when mutated or overactive, drives cells to grow and divide uncontrollably, helping cause cancer.|onco- (tumor) + gene",
+"MONOSOMY|Genetics|Having only one copy of a chromosome instead of the normal pair.",
+"AGENESIS|Pathology|Complete failure of an organ or body part to develop.|a- (without) + genesis (origin, formation)",
+"PRODROME|Pathology|Early symptoms that signal the start of a disease before its typical features appear.",
+"CYTOLOGY|Pathology|The study of individual cells under a microscope, for example to look for cancer cells in a Pap smear.|cyt- (cell) + -logy (study of)",
+"PHLEGMON|Pathology|A spreading area of soft tissue inflammation and infection that has not formed a walled-off abscess.",
+"TENESMUS|Gastroenterology|A constant feeling of needing to pass stool even when the bowel is empty, often with straining.",
+"VOLVULUS|Gastroenterology|A twisting of a loop of bowel around itself, causing obstruction and risk of lost blood supply.",
+"MUCOCELE|Otolaryngology|A cyst filled with mucus, often on the inner lower lip after injury to a small salivary gland.",
+"OTORRHEA|Otolaryngology|Drainage of fluid from the ear.|ot- (ear) + -rrhea (flow)",
+"ADENITIS|Otolaryngology|Inflammation of a gland or lymph node, often from infection.|aden- (gland) + -itis (inflammation)",
+"CHEMOSIS|Ophthalmology|Swelling of the conjunctiva, the clear membrane over the white of the eye, often from allergy or irritation.",
+"EPIPHORA|Ophthalmology|Overflow of tears onto the cheek, from too many tears or a blocked tear drainage system.",
+"HYPOPYON|Ophthalmology|A layer of pus (white blood cells) settled at the bottom of the anterior chamber of the eye, a sign of serious inflammation or infection.",
+"COLOBOMA|Ophthalmology|A gap or missing piece in a structure of the eye, such as the iris, present from birth. An iris coloboma gives a keyhole-shaped pupil.",
+"TRACHOMA|Ophthalmology|A chronic eye infection caused by Chlamydia trachomatis that scars the eyelids and cornea. It is a leading infectious cause of blindness.",
+"VITILIGO|Dermatology|Loss of pigment-producing cells that leaves smooth, white patches on the skin.",
+"FURUNCLE|Dermatology|A boil: a painful, pus-filled infection of a hair follicle, usually caused by staph bacteria.",
+"PELLAGRA|Nutrition|A disease from niacin (vitamin B3) deficiency, known for dermatitis, diarrhea, and dementia.",
+"BERIBERI|Nutrition|A disease from thiamine (vitamin B1) deficiency that damages the nerves (dry form) or the heart (wet form).",
+"ZOONOSIS|Infectious disease|A disease that spreads from animals to humans, such as rabies.|zoo- (animal) + -nosis (disease)",
+"EXOTOXIN|Infectious disease|A toxin secreted by bacteria, such as tetanus or botulinum toxin. Many are very potent.|exo- (outside) + toxin (poison)",
+"BOTULISM|Infectious disease|A rare, serious paralytic illness caused by botulinum toxin, for example from improperly canned food or, in infants, from spores in honey. It causes descending weakness.",
+"PRIAPISM|Urology|A prolonged, often painful erection not caused by sexual arousal. It is a urologic emergency.",
+"PHIMOSIS|Urology|Tightness of the foreskin so that it cannot be pulled back over the head of the penis.",
+"ORCHITIS|Urology|Inflammation of a testis, causing pain and swelling. Mumps is a classic cause.|orch- (testis) + -itis (inflammation)",
+"CERCLAGE|Obstetrics|A stitch placed around the cervix to keep it closed in pregnancy when the cervix is weak and at risk of opening early.",
+"DYSTOCIA|Obstetrics|Abnormal, slow, or difficult labor.|dys- (difficult) + toc (birth) + -ia (condition)"
+]
+};
+
+const LEVELS = [
+  {id:"student", name:"Student and pre-health", short:"Student", note:"Core anatomy and body terms"},
+  {id:"nursing", name:"Nursing and allied health", short:"Nursing", note:"Clinical signs, procedures, meds"},
+  {id:"advanced", name:"Advanced practice", short:"Advanced", note:"NP, PA, and physician terms"}
+];
+const LENGTHS = [4,5,6,7,8];
+const MAX = 6;
+const MULT = {student:1, nursing:1.5, advanced:2};
+const RANKS = [["Observer",0],["Intern",1000],["Resident",3000],["Fellow",6000],["Attending",10000],["Department Chief",15000]];
+const ROWS = ["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
+const RANK = {absent:1, present:2, correct:3};
+const STATE_TEXT = {correct:"right spot", present:"in the word, wrong spot", absent:"not in the word"};
+
+const words = {};
+for (const lv of Object.keys(BANK)) words[lv] = BANK[lv].map(s => { const [w,c,d,p] = s.split("|"); return {w,c,d,p}; });
+
+const $ = id => document.getElementById(id);
+const live = $("live"), typed = $("typed");
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let store = null;
+try { store = window.localStorage; store.setItem("wdx-test","1"); store.removeItem("wdx-test"); } catch(e) { store = null; }
+const load = (k, d) => { try { const v = store && store.getItem(k); return v ? JSON.parse(v) : d; } catch(e) { return d; } };
+const save = (k, v) => { try { store && store.setItem(k, JSON.stringify(v)); } catch(e) {} };
+const blankStats = () => ({played:0, wins:0, streak:0, best:0, points:0, dist:[0,0,0,0,0,0]});
+const getStats = lv => Object.assign(blankStats(), load("wdx-stats-" + lv, {}));
+
+const prefs = load("wdx-prefs", {level:"student", len:5});
+let level = LEVELS.some(l => l.id === prefs.level) ? prefs.level : "student";
+let len = LENGTHS.includes(prefs.len) ? prefs.len : 5;
+let target = null, guesses = [], current = "", over = false, busy = false, hintShown = false, finishMsg = "";
+const recent = {};
+
+function say(msg){ live.textContent = ""; setTimeout(() => { live.textContent = msg; }, 60); }
+const lvName = id => LEVELS.find(l => l.id === id).name;
+
+/* Setup controls */
+$("levels").innerHTML = LEVELS.map(l =>
+  `<div class="opt"><input type="radio" name="level" id="lv-${l.id}" value="${l.id}"${l.id===level?" checked":""}><label for="lv-${l.id}">${l.name}<small>${l.note}</small></label></div>`).join("");
+$("lengths").innerHTML = LENGTHS.map(n =>
+  `<div class="opt"><input type="radio" name="len" id="len-${n}" value="${n}"${n===len?" checked":""}><label for="len-${n}">${n}<span class="sr"> letters</span></label></div>`).join("");
+document.querySelectorAll('input[name="level"]').forEach(r => r.addEventListener("change", () => { level = r.value; savePrefs(); newGame(); }));
+document.querySelectorAll('input[name="len"]').forEach(r => r.addEventListener("change", () => { len = +r.value; savePrefs(); newGame(); }));
+function savePrefs(){ save("wdx-prefs", {level, len}); }
+
+/* On-screen keyboard */
+$("kb").innerHTML = ROWS.map((row, i) => {
+  let keys = row.split("").map(k => `<button type="button" class="key" data-k="${k}" aria-label="${k}">${k}</button>`).join("");
+  if (i === 2) keys = `<button type="button" class="key wide" data-k="ENTER">Enter</button>` + keys + `<button type="button" class="key wide" data-k="BACK" aria-label="Delete letter">Delete</button>`;
+  return `<div class="kb-row">${keys}</div>`;
+}).join("");
+$("kb").addEventListener("click", e => { const b = e.target.closest("button[data-k]"); if (b) press(b.dataset.k); });
+/* After a mouse or touch click, release focus so the physical Enter key submits the guess. */
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail > 0 && b.id !== "againBtn") b.blur(); });
+
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t.matches && t.matches("input[type=text],textarea")) return;
+  if (e.key === "Enter") {
+    if (t.matches && t.matches("button,a,summary")) return;
+    e.preventDefault(); press("ENTER");
+  } else if (e.key === "Backspace") {
+    e.preventDefault(); press("BACK");
+  } else if (/^[a-zA-Z]$/.test(e.key)) {
+    press(e.key.toUpperCase());
+  }
+});
+
+function press(k){
+  if (over || busy) return;
+  if (k === "ENTER") return submit();
+  if (k === "BACK") {
+    if (current.length) { current = current.slice(0, -1); drawRow(guesses.length); typed.textContent = current ? "Removed. Now " + current.split("").join(" ") : "Row cleared"; }
+    return;
+  }
+  if (current.length < len) { current += k; drawRow(guesses.length); typed.textContent = k; }
+}
+
+/* Game */
+function pick(){
+  const pool = words[level].filter(x => x.w.length === len);
+  const key = level + len;
+  recent[key] = recent[key] || load("wdx-seen-" + key, []);
+  let fresh = pool.filter(x => !recent[key].includes(x.w));
+  if (!fresh.length) { recent[key] = []; fresh = pool; }
+  const choice = fresh[Math.floor(Math.random() * fresh.length)];
+  recent[key].push(choice.w);
+  save("wdx-seen-" + key, recent[key]);
+  return choice;
+}
+
+function newGame(focusBoard){
+  target = pick(); guesses = []; current = ""; over = false; busy = false; hintShown = false;
+  document.documentElement.style.setProperty("--len", len);
+  $("hint").hidden = true; $("hintBtn").disabled = false; $("hintBtn").setAttribute("aria-expanded","false");
+  $("result").hidden = true; $("shareNote").textContent = "";
+  const b = $("board"); b.innerHTML = "";
+  for (let r = 0; r < MAX; r++) {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="sr"></span><div class="row" aria-hidden="true">${'<div class="tile"></div>'.repeat(len)}</div>`;
+    b.appendChild(li); drawRow(r);
+  }
+  document.querySelectorAll(".key").forEach(k => { k.classList.remove("correct","present","absent"); if (k.dataset.k.length === 1) k.setAttribute("aria-label", k.dataset.k); });
+  updateStatus(); drawStats();
+  const left = words[level].filter(x => x.w.length === len).length;
+  say(`New ${len}-letter word, ${lvName(level)} level, from ${left} terms. You have ${MAX} guesses. Start typing.`);
+  if (focusBoard) $("game").focus();
+}
+
+function updateStatus(){
+  const n = Math.min(guesses.length + 1, MAX);
+  $("status").innerHTML = over ? `Round over <span>· ${len} letters</span>` : `Guess ${n} of ${MAX} <span>· ${len} letters</span> <em class="stake">Solve now: ${100 * (MAX + 1 - n)} pts</em>`;
+}
+
+function score(guess, answer){
+  const res = Array(len).fill("absent"), pool = {};
+  for (let i = 0; i < len; i++) { if (guess[i] === answer[i]) res[i] = "correct"; else pool[answer[i]] = (pool[answer[i]] || 0) + 1; }
+  for (let i = 0; i < len; i++) { if (res[i] !== "correct" && pool[guess[i]]) { res[i] = "present"; pool[guess[i]]--; } }
+  return res;
+}
+
+function drawRow(r, animate){
+  const li = $("board").children[r]; if (!li) return;
+  const tiles = li.querySelectorAll(".tile"), sr = li.querySelector(".sr");
+  const done = guesses[r];
+  const letters = done ? done.word : (r === guesses.length ? current : "");
+  tiles.forEach((t, i) => {
+    t.textContent = letters[i] || "";
+    t.className = "tile" + (letters[i] ? " filled" : "");
+    if (done) {
+      const apply = () => { t.classList.add(done.res[i]); };
+      if (animate && !reduce.matches) { t.style.animationDelay = (i * 120) + "ms"; t.classList.add("flip"); setTimeout(apply, i * 120 + 210); }
+      else apply();
+    }
+  });
+  if (done) sr.textContent = `Guess ${r+1}: ` + done.word.split("").map((c,i) => `${c}, ${STATE_TEXT[done.res[i]]}`).join("; ") + ".";
+  else if (r === guesses.length && !over) sr.textContent = `Guess ${r+1}, current row: ` + (current ? current.split("").join(" ") : "empty") + ".";
+  else sr.textContent = `Guess ${r+1}: not used.`;
+}
+
+function submit(){
+  const row = $("board").children[guesses.length].querySelector(".row");
+  if (current.length < len) {
+    say(`Not enough letters. This word has ${len} letters, and you have typed ${current.length}.`);
+    row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake");
+    return;
+  }
+  const res = score(current, target.w);
+  guesses.push({word:current, res});
+  const r = guesses.length - 1, word = current;
+  current = ""; busy = true;
+  drawRow(r, true);
+  setTimeout(() => {
+    busy = false;
+    res.forEach((s, i) => {
+      const k = document.querySelector(`.key[data-k="${word[i]}"]`);
+      const prev = ["correct","present","absent"].find(c => k.classList.contains(c));
+      if (!prev || RANK[s] > RANK[prev]) { k.classList.remove("correct","present","absent"); k.classList.add(s); k.setAttribute("aria-label", `${word[i]}, ${STATE_TEXT[s]}`); }
+    });
+    const won = res.every(s => s === "correct");
+    if (won || guesses.length === MAX) { finish(won); return; }
+    drawRow(guesses.length); updateStatus();
+    say(`Guess ${r+1}: ` + word.split("").map((c,i) => `${c} ${STATE_TEXT[res[i]]}`).join(", ") + `. ${MAX - guesses.length} guesses left.`);
+  }, reduce.matches ? 0 : len * 120 + 450);
+}
+
+function rankOf(t){ let i = 0; RANKS.forEach((r, j) => { if (t >= r[1]) i = j; }); return {i, name: RANKS[i][0]}; }
+const totalPoints = () => LEVELS.reduce((a, l) => a + getStats(l.id).points, 0);
+
+function finish(won){
+  over = true; updateStatus();
+  for (let r = guesses.length; r < MAX; r++) drawRow(r);
+  $("hintBtn").disabled = true;
+  const before = rankOf(totalPoints());
+  const s = getStats(level);
+  s.played++;
+  const pts = $("points");
+  if (won) {
+    s.wins++; s.streak++; s.best = Math.max(s.best, s.streak); s.dist[guesses.length - 1]++;
+    const solve = 100 * (MAX + 1 - guesses.length), lenB = 25 * (len - 4);
+    const lvl = Math.round((solve + lenB) * (MULT[level] - 1));
+    let sub = solve + lenB + lvl;
+    const hintCut = hintShown ? -Math.round(sub * 0.25) : 0;
+    sub += hintCut;
+    const streakB = Math.min(10 * s.streak, 100);
+    const total = sub + streakB;
+    s.points += total;
+    const rows = [[`Solved on guess ${guesses.length}`, solve]];
+    if (lenB) rows.push([`${len}-letter word`, lenB]);
+    if (lvl) rows.push([`${lvName(level)} bonus`, lvl]);
+    if (hintCut) rows.push(["Hint used", hintCut]);
+    rows.push([`Streak of ${s.streak}`, streakB]);
+    pts.innerHTML = rows.map(([a,b]) => `<li><span>${esc(a)}</span><span>${b > 0 ? "+" : ""}${b}</span></li>`).join("") + `<li class="total"><span>Total</span><span>${total}</span></li>`;
+    finishMsg = ` You earned ${total} points.`;
+  } else {
+    s.streak = 0;
+    pts.innerHTML = `<li class="total"><span>No points this round. Your streak on this level resets.</span><span>0</span></li>`;
+    finishMsg = "";
+  }
+  save("wdx-stats-" + level, s);
+  const after = rankOf(totalPoints());
+  const promoted = after.i > before.i;
+  $("promo").hidden = !promoted; $("promo").textContent = promoted ? `Promoted to ${after.name}` : "";
+  if (promoted) finishMsg += ` Promoted to ${after.name}.`;
+  drawStats();
+  $("res-h").textContent = won ? `Diagnosed in ${guesses.length} of ${MAX} guesses` : "Out of guesses. Here is the term.";
+  $("answer").textContent = target.w;
+  $("cat").textContent = target.c;
+  $("def").textContent = target.d;
+  if (target.p) { $("parts").hidden = false; $("parts").innerHTML = "<b>Word parts:</b> " + esc(target.p); } else $("parts").hidden = true;
+  $("result").hidden = false;
+  say(`${$("res-h").textContent}. The word was ${target.w}. ${target.d}${finishMsg}`);
+  setTimeout(() => $("res-h").focus(), 50);
+}
+
+function drawStats(){
+  const total = totalPoints(), r = rankOf(total), nxt = RANKS[r.i + 1];
+  const prog = nxt ? Math.round((total - RANKS[r.i][1]) / (nxt[1] - RANKS[r.i][1]) * 100) : 100;
+  const initials = r.name.split(" ").map(w => w[0]).join("");
+  $("rank").innerHTML = `<span class="badge" aria-hidden="true">${initials}</span><p class="rank-name">${r.name}</p>`
+    + `<p class="rank-sub">${total.toLocaleString()} total points${nxt ? ` · ${(nxt[1] - total).toLocaleString()} to ${nxt[0]}` : " · top rank reached"}</p>`
+    + `<div class="meter" role="img" aria-label="${prog}% of the way to the next rank"><span style="width:${prog}%"></span></div>`;
+  $("rankpill").innerHTML = `<span class="dot" aria-hidden="true">${initials}</span><span class="txt">${r.name} · ${total.toLocaleString()} pts</span><span class="sr">Rank ${r.name}, ${total} points</span>`;
+  const cs = getStats(level);
+  $("hud").innerHTML = `<span>${LEVELS.find(l => l.id === level).short} <b>${len} letters</b></span><span>Streak <b>${cs.streak}</b></span><span>Best <b>${cs.best}</b></span><span>Win rate <b>${cs.played ? Math.round(cs.wins / cs.played * 100) : 0}%</b></span>`;
+  $("levelStats").innerHTML = LEVELS.map(l => {
+    const s = getStats(l.id), pct = s.played ? Math.round(s.wins / s.played * 100) : 0;
+    return `<div class="lvcard${l.id === level ? " now" : ""}"><h3>${l.short}${l.id === level ? '<span class="sr"> (current level)</span>' : ""}</h3><dl>`
+      + `<dt>Played</dt><dd>${s.played}</dd><dt>Win rate</dt><dd>${pct}%</dd><dt>Current streak</dt><dd>${s.streak}</dd>`
+      + `<dt>Best streak</dt><dd>${s.best}</dd><dt>Points</dt><dd>${s.points.toLocaleString()}</dd></dl></div>`;
+  }).join("");
+}
+
+$("hintBtn").addEventListener("click", () => {
+  if (over) return;
+  hintShown = true;
+  $("hint").innerHTML = `<b>Hint:</b> the category is ${esc(target.c)}.`;
+  $("hint").hidden = false; $("hintBtn").setAttribute("aria-expanded","true");
+  say(`Hint: the category is ${target.c}.`);
+});
+const SITE = "https://drsrennie-stack.github.io/worddx/";
+const siteUrl = () => (/^https?:$/.test(location.protocol) && location.hostname.endsWith("github.io")) ? location.origin + location.pathname : SITE;
+async function shareText(text, note){
+  const el = $(note);
+  try {
+    if (navigator.share) { await navigator.share({title:"WordDx", text, url: siteUrl()}); el.textContent = "Shared."; return; }
+  } catch(e) { if (e && e.name === "AbortError") { el.textContent = ""; return; } }
+  try { await navigator.clipboard.writeText(text + "\n" + siteUrl()); el.textContent = "Copied. Paste it into a text or message to share."; }
+  catch(e) { el.textContent = "Copy this to share: " + text.replace(/\n/g, " ") + " " + siteUrl(); }
+}
+const GLYPH = {correct:"\u25CF", present:"\u25D0", absent:"\u25CB"};
+$("shareBtn").addEventListener("click", () => {
+  const won = guesses.length && guesses[guesses.length - 1].res.every(x => x === "correct");
+  const head = `WordDx · ${LEVELS.find(l => l.id === level).short} · ${len} letters · ${won ? guesses.length : "X"}/${MAX}`;
+  const grid = guesses.map(g => g.res.map(x => GLYPH[x]).join("")).join("\n");
+  shareText(`${head}\n${grid}\nCan you diagnose it?`, "shareNote");
+});
+$("inviteBtn").addEventListener("click", () => shareText("Try WordDx: guess the hidden medical term in six tries.", "inviteNote"));
+$("newBtn").addEventListener("click", () => newGame());
+$("againBtn").addEventListener("click", () => newGame(true));
+
+newGame();
+}
+</script>
+<script>
+(function(){
+  var id = "worddx";
+  function sendHeight(){
+    var h = Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0);
+    if (window.parent && window.parent !== window) window.parent.postMessage({id: id, height: h}, "*");
+  }
+  window.addEventListener("load", sendHeight);
+  window.addEventListener("resize", sendHeight);
+  if ("ResizeObserver" in window) new ResizeObserver(sendHeight).observe(document.documentElement);
+  sendHeight();
+})();
+</script>
+</body>
+</html>
