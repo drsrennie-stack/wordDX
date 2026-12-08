@@ -146,6 +146,7 @@ button{font:600 15px/1.2 "DM Sans",sans-serif;cursor:pointer}
 .lvcard dt{color:var(--gray)}
 .lvcard dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .shared{margin:8px 0 0;font-size:15px;color:var(--gray);min-height:1em}
+.bad{min-height:1.5em;margin:-8px 0 10px;text-align:center;font-weight:700;color:var(--maroon)}
 .how{margin:18px 0 0;font-size:15px;color:var(--gray)}
 .how summary{cursor:pointer;color:var(--navy);font-weight:600;min-height:44px;display:flex;align-items:center}
 .how ul{margin:4px 0 0;padding-left:20px}
@@ -167,7 +168,7 @@ footer{font-size:14px;color:var(--gray);text-align:center;padding-top:8px}
   <div class="hud" id="hud" aria-live="off"></div>
   <details class="howto">
     <summary>How to play</summary>
-    <p>Pick a level and a word length. Type a guess and press Enter. You get six guesses. After each guess, the circles show which letters are in the right spot, which are in the word but somewhere else, and which are not in the word. Every round ends with the term's definition.</p>
+    <p>Pick a level and a word length. Type a guess and press Enter. You get six guesses. After each guess, the circles show which letters are in the right spot, which are in the word but somewhere else, and which are not in the word. Every round ends with the term's definition. Guesses must be real words or medical terms, so you can't use random letters to test them.</p>
     <p>To put WordDx on your phone: in Safari, tap Share, then Add to Home Screen. In Chrome on Android, open the menu and tap Add to Home screen (or Install app).</p>
   </details>
 </header>
@@ -195,6 +196,7 @@ footer{font-size:14px;color:var(--gray);text-align:center;padding-top:8px}
       </div>
     </div>
     <p class="hint" id="hint" hidden></p>
+    <p class="bad" id="bad" aria-hidden="true"></p>
     <ol class="board" id="board" aria-label="Guesses"></ol>
     <ul class="key-legend" aria-label="Circle key">
       <li><span class="tile correct" aria-hidden="true">A</span> Right letter, right spot</li>
@@ -1293,6 +1295,16 @@ let level = LEVELS.some(l => l.id === prefs.level) ? prefs.level : "student";
 let len = LENGTHS.includes(prefs.len) ? prefs.len : 5;
 let target = null, guesses = [], current = "", over = false, busy = false, hintShown = false, finishMsg = "";
 const recent = {};
+/* Guess checking: real English words (allowed-words.txt, loaded beside the page) plus every game term.
+   Anything that looks like a medical term (common medical prefixes and suffixes) is also accepted,
+   so students are never blocked from guessing a real medical word. If the list cannot load, all guesses are accepted. */
+let allowed = null;
+fetch("allowed-words.txt").then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+  allowed = new Set(t.split(/\s+/).filter(Boolean));
+  for (const lv in words) words[lv].forEach(x => allowed.add(x.w));
+}).catch(() => { allowed = null; });
+const MED = /(ITIS|OSIS|OMA|OMAS|EMIA|URIA|ALGIA|PATHY|ECTOMY|OTOMY|OSTOMY|SCOPY|SCOPE|PLASTY|PENIA|PNEA|CYTE|GRAM|GRAPHY|LYSIS|PLEGIA|PHAGIA|RRHEA|TROPHY|MEGALY|STASIS|ESIS|ASIS|GENIC|CELE|PEXY|ITIC|OTIC|EMIC|ERGIC|TROPIC)$|^(HYPER|HYPO|CARDI|NEUR|HEMA|HEMO|GASTR|HEPAT|NEPHR|OSTE|DERM|MYO|PNEU|PULMO|ENCEPH|CYST|ANGI|ARTHR|LEUK|LYMPH|THROMB|BRADY|TACHY|DYS|OLIG|ERYTHR|ADEN|ENTER|RHIN|OPHTHALM|PHLEB|MAMM|HYSTER|URET|PYEL|CHOLE|CHONDR|COLP|CRANI|DACRY|GLOSS|LARYNG|MENING|MYEL|ONCO|ORCHI|PHARYNG|PLEUR|PROCT|SALPING|SPLEN|STOMAT|TRACHE|VASO|ANTI)/;
+const isValid = w => !allowed || allowed.has(w) || MED.test(w);
 
 function say(msg){ live.textContent = ""; setTimeout(() => { live.textContent = msg; }, 60); }
 const lvName = id => LEVELS.find(l => l.id === id).name;
@@ -1337,7 +1349,7 @@ function press(k){
     if (current.length) { current = current.slice(0, -1); drawRow(guesses.length); typed.textContent = current ? "Removed. Now " + current.split("").join(" ") : "Row cleared"; }
     return;
   }
-  if (current.length < len) { current += k; drawRow(guesses.length); typed.textContent = k; }
+  if (current.length < len) { current += k; drawRow(guesses.length); typed.textContent = k; $("bad").textContent = ""; }
 }
 
 /* Game */
@@ -1357,7 +1369,7 @@ function newGame(focusBoard){
   target = pick(); guesses = []; current = ""; over = false; busy = false; hintShown = false;
   document.documentElement.style.setProperty("--len", len);
   $("hint").hidden = true; $("hintBtn").disabled = false; $("hintBtn").setAttribute("aria-expanded","false");
-  $("result").hidden = true; $("shareNote").textContent = "";
+  $("result").hidden = true; $("shareNote").textContent = ""; $("bad").textContent = "";
   const b = $("board"); b.innerHTML = "";
   for (let r = 0; r < MAX; r++) {
     const li = document.createElement("li");
@@ -1409,6 +1421,13 @@ function submit(){
     row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake");
     return;
   }
+  if (!isValid(current)) {
+    say(`${current.split("").join(" ")} is not in the word list. Try a real word or medical term.`);
+    $("bad").textContent = "Not in the word list. Try a real word or medical term.";
+    row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake");
+    return;
+  }
+  $("bad").textContent = "";
   const res = score(current, target.w);
   guesses.push({word:current, res});
   const r = guesses.length - 1, word = current;
