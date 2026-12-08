@@ -1447,6 +1447,8 @@ function submit(){
   }, reduce.matches ? 0 : len * 120 + 450);
 }
 
+/* Anonymous round counts for the GoatCounter dashboard (no cookies, no personal data). */
+function track(path, title){ try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({path, title, event:true}); } catch(e) {} }
 function rankOf(t){ let i = 0; RANKS.forEach((r, j) => { if (t >= r[1]) i = j; }); return {i, name: RANKS[i][0]}; }
 const totalPoints = () => LEVELS.reduce((a, l) => a + getStats(l.id).points, 0);
 
@@ -1481,6 +1483,7 @@ function finish(won){
     finishMsg = "";
   }
   save("wdx-stats-" + level, s);
+  track(`worddx/round/${level}/${len}-letters/${won ? "solved" : "missed"}`, `WordDx round: ${lvName(level)}, ${len} letters, ${won ? "solved" : "missed"}`);
   const after = rankOf(totalPoints());
   const promoted = after.i > before.i;
   $("promo").hidden = !promoted; $("promo").textContent = promoted ? `Promoted to ${after.name}` : "";
@@ -1537,8 +1540,9 @@ $("shareBtn").addEventListener("click", () => {
   const head = `WordDx · ${LEVELS.find(l => l.id === level).short} · ${len} letters · ${won ? guesses.length : "X"}/${MAX}`;
   const grid = guesses.map(g => g.res.map(x => GLYPH[x]).join("")).join("\n");
   shareText(`${head}\n${grid}\nCan you diagnose it?`, "shareNote");
+  track("worddx/share/result", "WordDx: result shared");
 });
-$("inviteBtn").addEventListener("click", () => shareText("Try WordDx: guess the hidden medical term in six tries.", "inviteNote"));
+$("inviteBtn").addEventListener("click", () => { shareText("Try WordDx: guess the hidden medical term in six tries.", "inviteNote"); track("worddx/share/invite", "WordDx: invite sent"); });
 $("newBtn").addEventListener("click", () => newGame());
 $("againBtn").addEventListener("click", () => newGame(true));
 
@@ -1558,5 +1562,8 @@ newGame();
   sendHeight();
 })();
 </script>
+<!-- Privacy-friendly analytics (GoatCounter): no cookies, no personal data -->
+<script data-goatcounter="https://medmasterscollaborative.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
