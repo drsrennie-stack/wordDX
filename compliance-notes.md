@@ -66,13 +66,21 @@ Tested in headless Chrome (Playwright) at 360px and 900px:
 - Verified programmatically: guess-row text alternatives, live announcements after each guess, the short-guess message, the end-of-round message with the definition and points, key labels that update with each state, and the labels on the rank meter and rank pill.
 - Not yet tested with a live screen reader. To do: VoiceOver (macOS Safari, iOS) and NVDA (Windows).
 
+## 5b. Progress backup (added Dec 2026)
+
+- "Back up or move my progress" is a native details/summary. The paste field has a visible label tied by for/id, 16px text (no iOS zoom), and a 3px navy focus ring. Result messages go to a role="status" region.
+- A maroon-bordered notice (role="status") appears only when saved data is blocked or the page is open inside an in-app browser. Navy #0B1530 on white is 18.6:1 (AAA).
+- Share image og-image.png has og:image:alt text.
+
 ## 6. Known limitations and remediation plan
 
-- Guesses are not checked against a dictionary. Any letters of the right length are accepted.
+- Guesses are checked against allowed-words.txt (about 114,000 English words from the MIT-licensed word-list package, plus every game term and common anatomy words). Words built from common medical prefixes and suffixes are also accepted so real medical terms are never blocked. A rejected guess is announced in text and shown on screen. If the list fails to load, all guesses are accepted.
 - The word bank has 1,003 terms: Student 374, Nursing 357, Advanced 272. The smallest pool is Advanced at 4 letters (about 14 terms). Words don't repeat until a pool is used up, and seen words are remembered in the browser.
 - Definitions were drafted and then checked by a separate accuracy review, which corrected 12 entries, removed 2 duplicates, and moved 3 terms to a better-fitting level. Instructor review is still recommended before students use it.
 - The skip link is an in-page fragment link, so it does not carry `target="_top"`; adding it would navigate the parent page when embedded. There are no other internal links.
 - Stats, points, and seen words are saved in the browser's localStorage only. They hold no personal information and do not follow a student between devices.
+- Usage is counted with GoatCounter (medmasterscollaborative account): page views plus anonymous events for rounds played (level, length, solved or missed) and shares. No cookies, no IP storage, no names or answers are sent.
+- A live "rounds played worldwide" chip reads one row of totals from Supabase (Sandbox-Developer, table worddx_stats). Only a solved or missed flag is sent per round; no player data. White text on navy is 18:1, and the pulse dot is turned off under reduced motion. The chip stays hidden if the counter cannot be reached.
 - Live screen reader testing is pending.
 
 ## 7. Reviewer

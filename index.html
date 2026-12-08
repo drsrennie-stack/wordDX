@@ -12,7 +12,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:title" content="WordDx: Medical Word Challenge">
 <meta property="og:description" content="Diagnose the hidden medical term in six guesses.">
-<meta property="og:image" content="icon-512.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://drsrennie-stack.github.io/wordDX/">
+<meta property="og:image" content="https://drsrennie-stack.github.io/wordDX/og-image.png">
+<meta property="og:image:secure_url" content="https://drsrennie-stack.github.io/wordDX/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="WordDx logo in navy and maroon circles with the line Guess the medical term in six tries">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://drsrennie-stack.github.io/wordDX/og-image.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -58,6 +67,9 @@ body{margin:0;background:var(--bg);color:var(--navy);font:17px/1.6 "DM Sans",sys
 .hud{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 12px}
 .hud span{display:inline-flex;gap:6px;align-items:baseline;padding:6px 14px;border-radius:999px;background:var(--white);border:1px solid var(--rule);font-size:14px;color:var(--gray)}
 .hud b{font:700 16px/1 var(--jak);color:var(--navy)}
+.livec{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;padding:6px 14px;border-radius:999px;background:var(--navy);color:var(--white);font-size:14px;font-weight:600}
+.pulse{width:8px;height:8px;border-radius:50%;background:#E8B9AE;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
 .howto{max-width:560px;margin:0 auto;color:var(--gray);font-size:16px}
 .howto summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;color:var(--navy);font-weight:600}
 .howto summary::before{content:"+";font-size:18px;color:var(--maroon)}
@@ -146,6 +158,11 @@ button{font:600 15px/1.2 "DM Sans",sans-serif;cursor:pointer}
 .lvcard dt{color:var(--gray)}
 .lvcard dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .shared{margin:8px 0 0;font-size:15px;color:var(--gray);min-height:1em}
+.savewarn{margin:14px 0 0;padding:12px 14px;border:1px solid var(--maroon);border-radius:12px;background:#fff;color:var(--navy);font-size:15px}
+.bk-p{font-size:15px;color:var(--gray);margin:8px 0 12px}
+.bk-l{display:block;font-weight:600;font-size:15px;margin:14px 0 6px;color:var(--navy)}
+#codeIn{width:100%;font:16px/1.4 "DM Sans",system-ui,sans-serif;padding:10px 12px;border:1px solid #6B7785;border-radius:10px;color:var(--navy);background:#fff}
+#codeIn:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 .bad{min-height:1.5em;margin:-8px 0 10px;text-align:center;font-weight:700;color:var(--maroon)}
 .how{margin:18px 0 0;font-size:15px;color:var(--gray)}
 .how summary{cursor:pointer;color:var(--navy);font-weight:600;min-height:44px;display:flex;align-items:center}
@@ -166,6 +183,7 @@ footer{font-size:14px;color:var(--gray);text-align:center;padding-top:8px}
 <header class="hero">
   <h1 class="logo"><span class="sr">WordDx</span><span class="ltiles" aria-hidden="true"><span class="lt n">W</span><span class="lt n">O</span><span class="lt n">R</span><span class="lt n">D</span><span class="lt m">D</span><span class="lt m x">X</span></span></h1>
   <div class="hud" id="hud" aria-live="off"></div>
+  <p class="livec" id="livec" hidden><span class="pulse" aria-hidden="true"></span><span id="livetxt"></span></p>
   <details class="howto">
     <summary>How to play</summary>
     <p>Pick a level and a word length. Type a guess and press Enter. You get six guesses. After each guess, the circles show which letters are in the right spot, which are in the word but somewhere else, and which are not in the word. Every round ends with the term's definition. Guesses must be real words or medical terms, so you can't use random letters to test them.</p>
@@ -234,6 +252,16 @@ footer{font-size:14px;color:var(--gray);text-align:center;padding-top:8px}
         <li>Points from all levels add up and move you through the ranks: Observer, Intern, Resident, Fellow, Attending, Department Chief.</li>
         <li>Stats are kept separately for every level and saved only in this browser.</li>
       </ul>
+    </details>
+    <p class="savewarn" id="saveWarn" role="status" hidden></p>
+    <details class="how" id="backup">
+      <summary>Back up or move my progress</summary>
+      <p class="bk-p">Your points live on this device, in the browser you play in. The home screen icon, Safari, and links opened inside Facebook or Instagram each keep separate totals. Copy your progress code, then paste it wherever you want to keep playing.</p>
+      <p><button type="button" class="btn" id="copyCode">Copy my progress code</button></p>
+      <label for="codeIn" class="bk-l">Paste a progress code</label>
+      <input type="text" id="codeIn" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
+      <p><button type="button" class="btn" id="useCode">Restore progress</button></p>
+      <p class="shared" id="codeNote" role="status"></p>
     </details>
   </section>
 </main>
@@ -1449,6 +1477,29 @@ function submit(){
 
 /* Anonymous round counts for the GoatCounter dashboard (no cookies, no personal data). */
 function track(path, title){ try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({path, title, event:true}); } catch(e) {} }
+/* Live public counter (Supabase, Sandbox-Developer). One row of totals; no player data is sent.
+   If the counter is not reachable, the chip simply stays hidden. */
+const SB_URL = "https://gdklvwbbjfwwjeicfzcf.supabase.co", SB_KEY = "sb_publishable_uo1D7d2L8VDx9A2Mxze2gQ_N2MGGBTW";
+const sbHead = {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json"};
+function showLive(plays){
+  if (typeof plays !== "number" || !isFinite(plays)) return;
+  $("livetxt").textContent = `Live: ${plays.toLocaleString()} rounds played worldwide`;
+  $("livec").hidden = false;
+}
+async function pullLive(){
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/worddx_stats?id=eq.1&select=plays`, {headers: sbHead});
+    if (!r.ok) return; const d = await r.json(); if (d[0]) showLive(Number(d[0].plays));
+  } catch(e) {}
+}
+async function pushLive(solved){
+  try {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/worddx_record_play`, {method:"POST", headers: sbHead, body: JSON.stringify({p_solved: !!solved})});
+    if (!r.ok) return; const d = await r.json(); const row = Array.isArray(d) ? d[0] : d; if (row) showLive(Number(row.plays));
+  } catch(e) {}
+}
+pullLive();
+setInterval(() => { if (!document.hidden) pullLive(); }, 15000);
 function rankOf(t){ let i = 0; RANKS.forEach((r, j) => { if (t >= r[1]) i = j; }); return {i, name: RANKS[i][0]}; }
 const totalPoints = () => LEVELS.reduce((a, l) => a + getStats(l.id).points, 0);
 
@@ -1483,6 +1534,7 @@ function finish(won){
     finishMsg = "";
   }
   save("wdx-stats-" + level, s);
+  pushLive(won);
   track(`worddx/round/${level}/${len}-letters/${won ? "solved" : "missed"}`, `WordDx round: ${lvName(level)}, ${len} letters, ${won ? "solved" : "missed"}`);
   const after = rankOf(totalPoints());
   const promoted = after.i > before.i;
@@ -1543,6 +1595,49 @@ $("shareBtn").addEventListener("click", () => {
   track("worddx/share/result", "WordDx: result shared");
 });
 $("inviteBtn").addEventListener("click", () => { shareText("Try WordDx: guess the hidden medical term in six tries.", "inviteNote"); track("worddx/share/invite", "WordDx: invite sent"); });
+/* Progress backup: storage is per browser, so give players a code to carry totals between Safari, the home screen app, and in-app browsers. */
+const LVIDS = LEVELS.map(l => l.id);
+function progressCode(){
+  const o = {}; LVIDS.forEach(id => { o[id] = getStats(id); });
+  return "WDX1-" + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/,"");
+}
+$("copyCode").addEventListener("click", async () => {
+  const code = progressCode(), el = $("codeNote");
+  try { await navigator.clipboard.writeText(code); el.textContent = "Code copied. Paste it into the box on your other browser or the home screen app."; }
+  catch(e) { $("codeIn").value = code; $("codeIn").select(); el.textContent = "Your code is in the box. Copy it from there."; }
+});
+$("useCode").addEventListener("click", () => {
+  const el = $("codeNote"), raw = $("codeIn").value.trim().replace(/\s+/g,"");
+  try {
+    if (!raw.startsWith("WDX1-")) throw 0;
+    const o = JSON.parse(decodeURIComponent(escape(atob(raw.slice(5)))));
+    let n = 0;
+    LVIDS.forEach(id => {
+      const inc = o[id]; if (!inc || typeof inc.played !== "number") return;
+      const cur = getStats(id);
+      /* keep whichever copy has more rounds played, so a restore never wipes newer progress */
+      if (inc.played > cur.played || (inc.played === cur.played && (inc.points||0) > cur.points)) {
+        const b = blankStats();
+        ["played","wins","streak","best","points"].forEach(k => { b[k] = Math.max(0, Math.round(+inc[k] || 0)); });
+        if (Array.isArray(inc.dist) && inc.dist.length === 6) b.dist = inc.dist.map(x => Math.max(0, Math.round(+x || 0)));
+        save("wdx-stats-" + id, b); n++;
+      }
+    });
+    drawStats();
+    if (!store) el.textContent = "This browser is blocking saved data, so the restore will not stick. Try Safari or Chrome outside private mode.";
+    else el.textContent = n ? "Progress restored." : "Your progress here is already the same or newer. Nothing changed.";
+    $("codeIn").value = "";
+  } catch(e) { el.textContent = "That code did not work. Copy it again and paste the whole thing."; }
+});
+/* Ask the browser to keep our data, and warn when it cannot be saved. */
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e) {}
+(function(){
+  const ua = navigator.userAgent || "", w = $("saveWarn");
+  if (!store) { w.textContent = "This browser is not letting WordDx save your points (often private browsing). Your totals will reset when you close it."; w.hidden = false; }
+  else if (/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|LinkedInApp|Snapchat|TikTok/i.test(ua)) {
+    w.textContent = "Want your points saved? Open WordDx in your browser."; w.hidden = false;
+  }
+})();
 $("newBtn").addEventListener("click", () => newGame());
 $("againBtn").addEventListener("click", () => newGame(true));
 
