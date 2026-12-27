@@ -74,9 +74,9 @@ Tested in headless Chrome (Playwright) at 360px and 900px:
 
 ## 5c. Topics and levels (added Dec 2026)
 
-- New Topic fieldset (Medical, Sports, Bible) uses the same native radio cards as Level: fieldset/legend, label for/id, keyboard arrows, visible focus, navy selected state (18.6:1 white on navy).
+- New Topic fieldset (Medical, Sports, Bible, Brands, Science, History) uses the same native radio cards as Level: fieldset/legend, label for/id, keyboard arrows, visible focus, navy selected state (18.6:1 white on navy).
 - Level names are now Novice, Intermediate, Scholar for every topic. The top tagline changes with the topic; the result heading says "Solved" (or "Diagnosed" for Medical) and receives focus as before.
-- Sports (336) and Bible (543) word lists were drafted, then checked by a separate accuracy reviewer before release.
+- Sports (336), Bible (543), Brands (303), Science (338) and History (340) word lists were drafted, then checked by a separate accuracy reviewer before release. On phones the six topic cards show in two columns with names only; descriptions return on wider screens.
 
 ## 6. Known limitations and remediation plan
 
