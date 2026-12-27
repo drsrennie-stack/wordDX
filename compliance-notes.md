@@ -72,6 +72,12 @@ Tested in headless Chrome (Playwright) at 360px and 900px:
 - A maroon-bordered notice (role="status") appears only when saved data is blocked or the page is open inside an in-app browser. Navy #0B1530 on white is 18.6:1 (AAA).
 - Share image og-image.png has og:image:alt text.
 
+## 5c. Topics and levels (added Dec 2026)
+
+- New Topic fieldset (Medical, Sports, Bible) uses the same native radio cards as Level: fieldset/legend, label for/id, keyboard arrows, visible focus, navy selected state (18.6:1 white on navy).
+- Level names are now Novice, Intermediate, Scholar for every topic. The top tagline changes with the topic; the result heading says "Solved" (or "Diagnosed" for Medical) and receives focus as before.
+- Sports (336) and Bible (543) word lists were drafted, then checked by a separate accuracy reviewer before release.
+
 ## 6. Known limitations and remediation plan
 
 - Guesses are checked against allowed-words.txt (about 114,000 English words from the MIT-licensed word-list package, plus every game term and common anatomy words). Words built from common medical prefixes and suffixes are also accepted so real medical terms are never blocked. A rejected guess is announced in text and shown on screen. If the list fails to load, all guesses are accepted.

@@ -3,7 +3,7 @@ WordDx: files to push
 Repo: drsrennie-stack/wordDX (capital DX).
 Drag everything in this folder into the repo root:
 
-  index.html            The game (1,003 terms, levels, 4 to 8 letters, scoring, share buttons)
+  index.html            The game (Medical, Sports and Bible topics, Novice to Scholar, 4 to 8 letters)
   allowed-words.txt     The list of accepted guesses (real words and medical terms)
   manifest.webmanifest  Lets phones install it as an app with the WordDx icon
   icon-192.png, icon-512.png, apple-touch-icon.png, favicon-32.png   The icons
